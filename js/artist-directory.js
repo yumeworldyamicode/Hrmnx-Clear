@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         tracks.push({id:d.slug,title:d.title,artist:artist.name,artistSlug:artist.slug,packagePath:d.package_path || null,cover:coverUrl(d.cover_path) || fileBase+artist.slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
       }
       songsBox.innerHTML = tracks.map((s,i) => '<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'♫')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(s.artist)+'</span></div><span class="song-album">'+s.releaseLabel+'</span><a class="song-add" href="artist.html?slug='+encodeURIComponent(s.artistSlug)+'" aria-label="Open artist"><svg aria-hidden="true"><use href="images/icons.svg#i-arrow"></use></svg></a></div>').join("") || '<div class="catalogue-empty">No songs have been published yet.</div>';
+      songsBox.querySelectorAll(".song-cover img").forEach(img => img.addEventListener("error", () => { img.parentElement.innerHTML = '<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>'; }, { once: true }));
       songsBox.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click",() => window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
     }
     window.clearArtists = list;
