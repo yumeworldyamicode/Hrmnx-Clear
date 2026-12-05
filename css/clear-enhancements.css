@@ -89,3 +89,16 @@
 .search-wrap{min-width:0}
 .search-wrap input:focus{outline:none}
 @media(max-width:640px){.release-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.release-card{padding:8px}.catalogue-filter-links{gap:6px}.catalogue-filter-links a{padding:8px 10px}.song-add{width:26px;height:26px}}
+
+
+/* Consistent icon sizing across navigation, controls and player actions */
+svg{flex-shrink:0}
+.nav-link>svg,.search-wrap>svg,.back-link>svg,.section-link>svg,.hero-link>svg,.outline-button>svg,.auth-submit>svg,.song-row button>svg,.track-list-head svg,.player button>svg{width:18px;height:18px;display:inline-block;vertical-align:middle}
+.circle-button>svg{width:15px;height:15px}
+.player .player-play>svg{width:14px;height:14px}
+.song-add>svg{width:15px;height:15px}
+.artist-portrait>svg{width:42px;height:42px}
+.release-card-cover>svg{width:28px;height:28px}
+.playlist-picker-item>svg{width:30px;height:30px}
+.playlist-cover>svg{width:24px;height:24px}
+.tile-cover>svg{width:25px;height:25px}
