@@ -31,3 +31,7 @@
 .profile-upload{display:flex;align-items:center;gap:10px}.profile-upload input{font-size:10px}
 .player-right{gap:14px}
 @media(max-width:640px){.lyrics-panel{top:8px;right:8px;bottom:85px;width:calc(100vw - 16px)}.artist-hero{margin:0 -2px 18px;padding:18px 12px}.artist-controls .edit-profile-button{margin-left:0}.artist-controls{flex-wrap:wrap}}
+
+.auth-hint{font-size:10px!important;color:#777!important;margin:8px 0 16px!important;line-height:1.6}
+.song-play svg,.play-main svg,.player-play svg,.song-add svg{width:17px;height:17px;display:block;margin:auto}
+.player-play svg{width:14px;height:14px}
