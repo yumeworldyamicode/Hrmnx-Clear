@@ -138,6 +138,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const image = cover.querySelector("img");
       if (image) image.addEventListener("error", () => { cover.innerHTML = musicIcon; }, { once: true });
     }
+    if (track.packagePath && window.clearDemAudio?.inspect) {
+      try { const assets=await window.clearDemAudio.inspect(track); if(assets?.lyrics?.length)track.lyrics=assets.lyrics; if(assets?.cover&&!track.cover)track.cover=assets.cover; if(assets?.cover&&!track.cover)track.cover=assets.cover; } catch(error) { console.warn("Could not inspect DEM metadata",error); }
+    }
+    if (cover && track.cover) { cover.innerHTML='<img src="'+escapeHtml(track.cover)+'" alt="">'; const image=cover.querySelector("img"); image?.addEventListener("error",()=>{cover.innerHTML=musicIcon;},{once:true}); }
     renderLyrics(track);
 
     if (track.packagePath) {
