@@ -56,3 +56,13 @@ Clear-specific profile details are stored in `clear_artist_profiles`, separate f
 
 ## Run locally
 Serve the repository root with a static web server and open `index.html`.
+
+
+## Catalogue and playback updates
+- Clear reads the InDesign DEM ZIP manifest and extracts the declared audio asset, including PRODEM files, instead of guessing audio filenames.
+- Synced lyric rules in the DEM manifest are loaded into the player; embedded LYRDEM files are also parsed when present.
+- Embedded DEM artwork is used when the published artwork object is missing.
+- Search covers artists, songs, demos and releases.
+- Browse pages are available for Demos, Albums, Singles and EPs.
+- Song rows include Add to playlist actions.
+- Playlist artwork can be uploaded and changed in the playlist editor. Playlist metadata and artwork remain browser-local, like the current playlist implementation.
