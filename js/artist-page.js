@@ -33,12 +33,12 @@ document.addEventListener("DOMContentLoaded",async()=>{
   for(const s of songsRes.data||[]){
    if(!artist.id||s.home_artist_id!==artist.id)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,trackSlug=slugify(s.title);
-   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||fileBase+slug+"-"+trackSlug+".jpg",releaseLabel:dem?"Demo":(release?.title||"Release")});
+   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||(dem?null:fileBase+slug+"-"+trackSlug+".jpg"),releaseLabel:dem?"Demo":(release?.release_type||"Release")});
   }
   for(const d of demRes.data||[]){
    if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
    const trackSlug=slugify(d.title);
-   tracks.push({id:d.slug,title:d.title,artist:displayName,artistSlug:slug,packagePath:d.package_path||null,cover:coverUrl(d.cover_path)||fileBase+slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
+   tracks.push({id:d.slug,title:d.title,artist:displayName,artistSlug:slug,packagePath:d.package_path||null,demSlug:d.slug,cover:coverUrl(d.cover_path)||null,lyrics:[],releaseLabel:"Demo"});
   }
   window.clearQueue=tracks;
   const list=$("#artist-songs");
@@ -47,6 +47,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
    list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(displayName)+'</span></div><span class="song-album">'+esc(s.releaseLabel)+'</span><span></span></div>').join("");
    list.querySelectorAll(".song-cover img").forEach(img=>img.addEventListener("error",()=>{img.parentElement.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';},{once:true}));
    list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
+   list.querySelectorAll(".song-row").forEach((row,index)=>{const slot=row.lastElementChild,button=document.createElement("button");button.className="song-add";button.type="button";button.setAttribute("aria-label","Add to playlist");button.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';button.addEventListener("click",()=>window.clearPlaylists?.choose(tracks[index]));slot.replaceWith(button);});
+   tracks.forEach(async(track,index)=>{if(!track.packagePath)return;const assets=await window.clearDemAudio?.inspect(track).catch(error=>{console.warn("DEM assets unavailable",track.title,error);return null;});if(!assets)return;if(assets.cover){track.cover=assets.cover;const cover=list.querySelectorAll(".song-cover")[index];if(cover)cover.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)track.lyrics=assets.lyrics;});
   }
   $("#artist-play").disabled=!tracks.length;$("#artist-play").addEventListener("click",()=>{if(tracks[0])window.clearPlayer?.play(tracks[0]);});
   window.clearArtistPage={slug,name:displayName,type};
