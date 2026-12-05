@@ -50,3 +50,42 @@
 .artist-hero{position:relative;overflow:hidden;isolation:isolate}
 .artist-portrait svg{width:42px;height:42px}
 .lyrics-lines{scroll-behavior:smooth}
+
+/* Catalogue browsing, playlist artwork and compact SVG controls */
+.playlist-cover svg{width:24px!important;height:24px!important;max-width:24px;max-height:24px}
+.modal-close{width:28px;height:28px;display:grid;place-items:center;padding:0;line-height:1;font-size:0}
+.modal-close svg,.lyrics-close svg{width:14px!important;height:14px!important;max-width:14px;max-height:14px;display:block}
+.tile-cover svg{width:25px;height:25px}
+.tile-cover img,.playlist-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.playlist-cover{overflow:hidden}
+.song-add{width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:#bbb}
+.song-add:hover{color:#fff;background:#222}
+.song-add svg{width:15px!important;height:15px!important;max-width:15px;max-height:15px}
+.playlist-art-preview{height:100px;margin:0 0 16px;background:#171717;border:1px dashed #444;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#777;font-size:10px}
+.playlist-art-preview img{width:100%;height:100%;object-fit:contain}
+.playlist-art-preview small{margin-left:10px}
+#playlist-artwork{font-size:10px;margin-bottom:12px}
+.sidebar-playlist-art{width:23px;height:23px;object-fit:cover;margin-right:8px;flex-shrink:0}
+.playlist-picker-list{display:grid;gap:6px;margin:10px 0 16px;max-height:45vh;overflow:auto}
+.playlist-picker-item{display:flex;align-items:center;gap:12px;padding:9px;background:#171717;border:1px solid #303030;color:#eee;text-align:left}
+.playlist-picker-item img,.playlist-picker-item svg{width:30px;height:30px;object-fit:cover;flex-shrink:0}
+.playlist-picker-item svg{padding:5px}
+.catalogue-filter-links{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 22px}
+.catalogue-filter-links a{border:1px solid #383838;background:#111;color:#ddd;text-decoration:none;padding:9px 14px;font-size:11px;transition:background .2s,border-color .2s}
+.catalogue-filter-links a:hover{background:#242424;border-color:#777}
+.release-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px}
+.release-card{min-width:0;background:#101010;border:1px solid #242424;padding:11px;transition:transform .2s,border-color .2s}
+.release-card:hover{transform:translateY(-3px);border-color:#555}
+.release-card-cover{display:grid;place-items:center;aspect-ratio:1;background:linear-gradient(135deg,#333,#0b0b0b);overflow:hidden;color:#aaa}
+.release-card-cover img{width:100%;height:100%;object-fit:cover}
+.release-card-cover svg{width:28px;height:28px}
+.release-card-info{display:grid;gap:6px;padding:11px 2px 3px}
+.release-card-info strong{font-size:12px}
+.release-card-info span,.release-card-info p{font-size:10px;color:#888;margin:0;line-height:1.5}
+.release-card-actions{display:flex;align-items:center;gap:12px;margin-top:8px}
+.release-card-actions button{display:inline-flex;align-items:center;gap:6px}
+.search-result-section{margin:0 0 32px}
+.search-result-section h2{font:600 19px var(--display);margin:0 0 14px}
+.search-wrap{min-width:0}
+.search-wrap input:focus{outline:none}
+@media(max-width:640px){.release-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.release-card{padding:8px}.catalogue-filter-links{gap:6px}.catalogue-filter-links a{padding:8px 10px}.song-add{width:26px;height:26px}}
