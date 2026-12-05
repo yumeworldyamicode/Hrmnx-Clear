@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  document.body.append(dialog);
  const form=$("#clear-profile-form",dialog),status=$("#clear-profile-status",dialog),current=existing.data||{};
  $("#clear-profile-name",dialog).value=current.artist_name||$("#artist-name")?.textContent||"";
- $("#clear-profile-type",dialog).value=current.profile_type||$("#artist-type")?.textContent?.toLowerCase()==="group"?"group":"soloist";
+ $("#clear-profile-type",dialog).value=current.profile_type||($("#artist-type")?.textContent?.toLowerCase()==="group"?"group":"soloist");
  $("#clear-profile-bio",dialog).value=current.bio||$("#artist-bio")?.textContent||"";
  button.addEventListener("click",()=>dialog.showModal());
  $("#clear-profile-cancel",dialog).addEventListener("click",()=>dialog.close());
