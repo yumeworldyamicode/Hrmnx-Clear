@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   for(const s of songsRes.data||[]){
    if(!artist.id||s.home_artist_id!==artist.id||!s.dem_slug)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,trackSlug=slugify(s.title);
-   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||(dem?null:fileBase+slug+"-"+trackSlug+".jpg"),releaseLabel:dem?"Demo":(release?.release_type||"Release")});
+   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:(s.synced_lyrics?.rules||s.synced_lyrics?.lines||s.synced_lyrics?.synced_lyrics||[]),packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||(dem?null:fileBase+slug+"-"+trackSlug+".jpg"),releaseLabel:dem?"Demo":(release?.release_type||"Release")});
   }
   for(const d of demRes.data||[]){
    if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
