@@ -21,22 +21,22 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const publicProfile=verified?(profilesRes.data||[]).find(p=>p.user_id===verified.user_id):null;
   const custom=clearProfileRes.data;
   artist=artist||{artist_name:verified.artist_name,description:publicProfile?.bio,avatar_url:publicProfile?.avatar_url,artist_type:"solo"};
-  const name=artist.artist_name,type=custom?.profile_type||(artist.artist_type==="group"?"group":"soloist"),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
-  document.title=name+" - Clear";$("#artist-name").textContent=custom?.artist_name||name;$("#artist-bio").textContent=custom?.bio??artist.description??publicProfile?.bio??"";
+  const name=artist.artist_name,displayName=custom?.artist_name||name,type=custom?.profile_type||(artist.artist_type==="group"?"group":"soloist"),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
+  document.title=displayName+" - Clear";$("#artist-name").textContent=displayName;$("#artist-bio").textContent=custom?.bio??artist.description??publicProfile?.bio??"";
   const typeNode=$("#artist-type");if(typeNode)typeNode.textContent=typeLabel;
-  const hero=$(".artist-hero");if(custom?.banner_url){hero.style.backgroundImage='url("'+esc(custom.banner_url)+'")';hero.classList.add("has-banner");}
+  const hero=$(".artist-hero");if(custom?.banner_url){hero.style.backgroundImage='url("'+encodeURI(custom.banner_url)+'")';hero.classList.add("has-banner");}
   const portrait=$("#artist-portrait"),avatar=custom?.avatar_url||artist.avatar_url||publicProfile?.avatar_url;
   if(avatar)portrait.innerHTML='<img src="'+esc(avatar)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();
   const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),releases=new Map((releasesRes.data||[]).map(r=>[r.id,r])),tracks=[];
   for(const s of songsRes.data||[]){
    if(!artist.id||s.home_artist_id!==artist.id)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,trackSlug=slugify(s.title);
-   tracks.push({id:s.id,title:s.title,artist:name,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||fileBase+slug+"-"+trackSlug+".jpg",releaseLabel:dem?"Demo":(release?.title||"Release")});
+   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||fileBase+slug+"-"+trackSlug+".jpg",releaseLabel:dem?"Demo":(release?.title||"Release")});
   }
   for(const d of demRes.data||[]){
    if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
    const trackSlug=slugify(d.title);
-   tracks.push({id:d.slug,title:d.title,artist:name,artistSlug:slug,packagePath:d.package_path||null,cover:coverUrl(d.cover_path)||fileBase+slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
+   tracks.push({id:d.slug,title:d.title,artist:displayName,artistSlug:slug,packagePath:d.package_path||null,cover:coverUrl(d.cover_path)||fileBase+slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
   }
   window.clearQueue=tracks;
   const list=$("#artist-songs");
@@ -46,6 +46,6 @@ document.addEventListener("DOMContentLoaded",async()=>{
    list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
   }
   $("#artist-play").disabled=!tracks.length;$("#artist-play").addEventListener("click",()=>{if(tracks[0])window.clearPlayer?.play(tracks[0]);});
-  window.clearArtistPage={slug,name,type};
+  window.clearArtistPage={slug,name:displayName,type};
  }catch(error){console.error(error);$("#artist-name").textContent="Unable to load artist";$("#artist-bio").textContent="Please try again later.";}
 });
