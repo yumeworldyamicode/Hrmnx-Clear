@@ -43,6 +43,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   if(!tracks.length)list.innerHTML='<div class="catalogue-empty">There are no demos published here yet.</div>';
   else{
    list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'♫')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(name)+'</span></div><span class="song-album">Demo</span><span></span></div>').join("");
+   list.querySelectorAll(".song-cover img").forEach(img=>img.addEventListener("error",()=>{img.parentElement.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';},{once:true}));
    list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
   }
   $("#artist-play").disabled=!tracks.length;$("#artist-play").addEventListener("click",()=>{if(tracks[0])window.clearPlayer?.play(tracks[0]);});
