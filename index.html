@@ -31,11 +31,11 @@
 <section class="view active-view" id="home-view">
 <div class="welcome-block"><h1>Music, in its <span>clearest</span> form.</h1><p>A place for the songs and artists you come back to.</p></div>
 <section class="hero-panel">
-<div class="hero-copy"><h2>Listen a little<br>closer.</h2><p>Discover the Hrmnx catalogue.</p><a class="hero-link" href="artists.html">Explore artists <span>↗</span></a></div>
+<div class="hero-copy"><h2>Listen a little<br>closer.</h2><p>Discover the Hrmnx catalogue.</p><a class="hero-link" href="artists.html">Explore artists <svg><use href="images/icons.svg#i-arrow"></use></svg></a></div>
 <div class="hero-model"><canvas id="clear-3d-logo" aria-label="Animated metallic Clear logo"></canvas><div class="model-shadow"></div></div>
 </section>
 <section class="content-section">
-<div class="section-heading"><h2>Artists</h2><a href="artists.html" class="section-link">View all <span>↗</span></a></div>
+<div class="section-heading"><h2>Artists</h2><a href="artists.html" class="section-link">View all <svg><use href="images/icons.svg#i-arrow"></use></svg></a></div>
 <div class="artist-grid" id="home-artists"><div class="catalogue-empty">Loading artists…</div></div>
 </section>
 <section class="content-section">
@@ -45,13 +45,13 @@
 </section>
 <section class="view" id="library-view">
 <div class="page-intro"><h1>Your library</h1><p>Playlists you've made on Clear.</p></div>
-<div class="library-toolbar"><button class="outline-button" id="new-playlist-button">＋ Create playlist</button></div>
+<div class="library-toolbar"><button class="outline-button" id="new-playlist-button"><svg><use href="images/icons.svg#i-plus"></use></svg> Create playlist</button></div>
 <div class="library-grid" id="library-grid"><div class="catalogue-empty">Your collection starts here.</div></div>
 </section>
 <section class="view" id="playlist-view">
-<div class="playlist-hero"><div class="playlist-cover" id="playlist-cover">♫</div><div class="playlist-details"><h1 id="playlist-title">My playlist</h1><p id="playlist-description">Your own collection.</p><span class="playlist-meta" id="playlist-meta">0 songs</span></div></div>
+<div class="playlist-hero"><div class="playlist-cover" id="playlist-cover"><svg><use href="images/icons.svg#i-music"></use></svg></div><div class="playlist-details"><h1 id="playlist-title">My playlist</h1><p id="playlist-description">Your own collection.</p><span class="playlist-meta" id="playlist-meta">0 songs</span></div></div>
 <div class="playlist-actions"><button class="play-main" aria-label="Play playlist">▶</button><button class="outline-button" id="edit-playlist-button">Edit details</button></div>
-<div class="track-list"><div class="track-list-head"><span>#</span><span>Song</span><span>Artist</span><span>Release</span><span>◷</span></div><div class="track-empty">Add songs to this playlist from an artist page.</div></div>
+<div class="track-list"><div class="track-list-head"><span>#</span><span>Song</span><span>Artist</span><span>Release</span><span><svg><use href="images/icons.svg#i-clock"></use></svg></span></div><div class="track-empty">Add songs to this playlist from an artist page.</div></div>
 </section>
 </main></div>
 <aside class="lyrics-panel" id="lyrics-panel" aria-label="Synced lyrics"><div class="lyrics-panel-head"><strong>Lyrics</strong><button class="lyrics-close" id="lyrics-close" aria-label="Close lyrics"><svg><use href="images/icons.svg#i-close"></use></svg></button></div><div class="lyrics-track" id="lyrics-track">Choose a demo to view lyrics</div><div class="lyrics-lines" id="lyrics-lines"><p class="lyrics-empty">Synced lyrics will appear here when available.</p></div></aside>
@@ -61,7 +61,7 @@
 <div class="player-right"><button class="lyrics-toggle" id="lyrics-toggle" aria-expanded="false" aria-controls="lyrics-panel"><svg aria-hidden="true"><use href="images/icons.svg#i-lyrics"></use></svg>Lyrics</button><button class="player-subtle" id="volume-toggle" aria-label="Mute or unmute"><svg aria-hidden="true"><use href="images/icons.svg#i-volume"></use></svg></button><input id="volume-bar" type="range" min="0" max="1" step=".01" value=".8" aria-label="Volume"></div>
 <audio id="audio-element" preload="none"></audio>
 </footer>
-<dialog class="modal" id="playlist-modal"><form method="dialog" id="playlist-form"><button class="modal-close" value="cancel" aria-label="Close">×</button><h2 id="modal-title">Create a playlist</h2><label for="playlist-name">Name</label><input id="playlist-name" maxlength="60" placeholder="Give your playlist a name" required><label for="playlist-desc">Description <span>Optional</span></label><textarea id="playlist-desc" rows="3" maxlength="180" placeholder="A little note about this collection"></textarea><button class="modal-submit" id="save-playlist" value="default">Create playlist <span>↗</span></button></form></dialog>
+<dialog class="modal" id="playlist-modal"><form method="dialog" id="playlist-form"><button class="modal-close" value="cancel" aria-label="Close"><svg><use href="images/icons.svg#i-close"></use></svg></button><h2 id="modal-title">Create a playlist</h2><label for="playlist-name">Name</label><input id="playlist-name" maxlength="60" placeholder="Give your playlist a name" required><label for="playlist-desc">Description <span>Optional</span></label><textarea id="playlist-desc" rows="3" maxlength="180" placeholder="A little note about this collection"></textarea><button class="modal-submit" id="save-playlist" value="default">Create playlist <span>↗</span></button></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="js/supabase.js"></script><script src="js/metal-logo.js"></script><script src="js/prodem-format.js"></script><script src="js/clear-dem-audio.js"></script><script src="js/player.js"></script><script src="js/artist-directory.js"></script><script src="js/app.js"></script>
 </body></html>
