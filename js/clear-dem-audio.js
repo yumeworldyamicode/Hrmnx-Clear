@@ -48,7 +48,7 @@
   }
 
   function normaliseLyrics(manifest, zip) {
-    const rules = manifest?.lyrics?.rules || manifest?.synced_lyrics || manifest?.lyrics?.lines;
+    const rules = manifest?.lyrics?.rules?.length ? manifest.lyrics.rules : (manifest?.synced_lyrics?.length ? manifest.synced_lyrics : manifest?.lyrics?.lines);
     if (Array.isArray(rules) && rules.length) return rules.map((rule, index) => ({
       time: Number(rule.time ?? rule.start ?? rule.timestamp ?? 0),
       text: String(rule.text ?? rule.lyric ?? rule.content ?? ""),
