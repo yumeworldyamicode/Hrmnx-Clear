@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const lines = value => Array.isArray(value) ? value : [];
   try {
-    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes] = await Promise.all([
+    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes] = await Promise.all([
       clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type,is_active").eq("is_active",true).order("artist_name"),
       clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
       clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
@@ -15,7 +15,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
       clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
       clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type"),
-      clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer")
+      clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer"),
+      clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio")
     ]);
     if (homeRes.error) throw homeRes.error;
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
@@ -29,6 +30,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     (verifiedRes.data || []).forEach(a => {
       const slug = slugify(a.artist_name), p = profiles.get(a.user_id) || {}, custom = customProfiles.get(slug), current = artists.get(slug) || {};
       artists.set(slug,{...current,slug,name:custom?.artist_name || a.artist_name,bio:custom?.bio || current.bio || p.bio || "",avatar:custom?.avatar_url || current.avatar || p.avatar_url,banner:custom?.banner_url || current.banner,type:custom?.profile_type || current.type || "soloist",source:"Verified artist"});
+    });
+    (artistRes.data || []).forEach(a => {
+      if (!a.slug || artists.has(a.slug)) return;
+      const custom = customProfiles.get(a.slug);
+      artists.set(a.slug,{id:a.id,slug:a.slug,name:custom?.artist_name || a.name,bio:custom?.bio || a.bio || a.description || "",avatar:custom?.avatar_url || a.avatar_url,banner:custom?.banner_url || a.banner_url,type:custom?.profile_type || "soloist",source:"Hrmnx artist"});
     });
     (producerProfilesRes.data || []).forEach(p => {
       const slug = slugify(p.username || p.display_name);
