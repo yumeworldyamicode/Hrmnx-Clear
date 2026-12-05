@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   if(avatar)portrait.innerHTML='<img src="'+esc(avatar)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();
   const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),releases=new Map((releasesRes.data||[]).map(r=>[r.id,r])),tracks=[];
   for(const s of songsRes.data||[]){
-   if(!artist.id||s.home_artist_id!==artist.id)continue;
+   if(!artist.id||s.home_artist_id!==artist.id||!s.dem_slug)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,trackSlug=slugify(s.title);
    tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||release?.cover_url||(dem?null:fileBase+slug+"-"+trackSlug+".jpg"),releaseLabel:dem?"Demo":(release?.release_type||"Release")});
   }
@@ -41,6 +41,21 @@ document.addEventListener("DOMContentLoaded",async()=>{
    tracks.push({id:d.slug,title:d.title,artist:displayName,artistSlug:slug,packagePath:d.package_path||null,demSlug:d.slug,cover:coverUrl(d.cover_path)||null,lyrics:[],releaseLabel:"Demo"});
   }
   window.clearQueue=tracks;
+  const releaseList=$("#artist-releases");
+  const artistReleases=(releasesRes.data||[]).filter(r=>artist.id&&r.home_artist_id===artist.id);
+  if(releaseList){
+   releaseList.innerHTML="";
+   artistReleases.forEach(r=>{
+    const card=document.createElement("article");card.className="release-card";
+    const link=document.createElement("a");link.className="release-card-cover";link.href="browse.html?type="+encodeURIComponent(String(r.release_type||"albums").toLowerCase()+"s");
+    if(r.cover_url){const image=document.createElement("img");image.src=r.cover_url;image.alt="";link.append(image);}else{link.innerHTML='<svg><use href="images/icons.svg#i-music"></use></svg>';}
+    const info=document.createElement("div");info.className="release-card-info";
+    const name=document.createElement("strong");name.textContent=r.title;
+    const kind=document.createElement("span");kind.textContent=r.release_type||"Release";
+    info.append(name,kind);card.append(link,info);releaseList.append(card);
+   });
+   if(!artistReleases.length)releaseList.innerHTML='<div class="catalogue-empty">No albums, singles or EPs have been published here yet.</div>';
+  }
   const list=$("#artist-songs");
   if(!tracks.length)list.innerHTML='<div class="catalogue-empty">There are no demos published here yet.</div>';
   else{
