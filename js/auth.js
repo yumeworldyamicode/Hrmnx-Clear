@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }catch(error){
    message.textContent=error?.message?.includes("Too many sign-in attempts")?error.message:"We couldn't sign you in. Check your Nemo address and password, then try again.";
    console.warn("Clear sign-in:",error?.message||"request failed");
-   submit.disabled=false;submit.innerHTML='Log in <span>↗</span>';
+   submit.disabled=false;submit.innerHTML='Log in <svg><use href="images/icons.svg#i-arrow"></use></svg>';
   }
  });
  if(window.clearSupabase)clearSupabase.auth.getSession().then(({data})=>{if(data.session)location.replace("index.html");});
