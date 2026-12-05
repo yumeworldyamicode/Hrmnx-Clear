@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    box.innerHTML=html||'<div class="catalogue-empty">No results found for “'+esc(query)+'”.</div>';
    box.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>window.clearPlayer?.play(trackResults[Number(b.dataset.play)]));
    box.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>window.clearPlaylists?.choose(trackResults[Number(b.dataset.add)]));
-   trackResults.forEach(async(t,i)=>{if(!t.packagePath)return;const assets=await window.clearDemAudio?.inspect(t).catch(()=>null);if(!assets)return;if(assets.cover){t.cover=assets.cover;const img=box.querySelectorAll(".song-cover")[i];if(img)img.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)t.lyrics=assets.lyrics;});
+   trackResults.forEach(async(t,i)=>{if(!t.packagePath)return;const assets=await window.clearDemAudio?.inspect(t).catch(()=>null);if(!assets)return;if(assets.cover&&!t.cover){t.cover=assets.cover;const img=box.querySelectorAll(".song-cover")[i];if(img)img.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)t.lyrics=assets.lyrics;});
   }).catch(error=>{console.error(error);box.innerHTML='<div class="catalogue-empty">Search is temporarily unavailable.</div>';});
  }
  input.value=new URLSearchParams(location.search).get("q")||"";
