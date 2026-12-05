@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    const demoTracks=tracks.filter(t=>t.packagePath);
    box.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>window.clearPlayer?.play(demoTracks[Number(b.dataset.play)]));
    box.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>window.clearPlaylists?.choose(demoTracks[Number(b.dataset.add)]));
-   demoTracks.forEach(async(t,i)=>{const assets=await window.clearDemAudio?.inspect(t).catch(()=>null);if(!assets)return;if(assets.cover){t.cover=assets.cover;const img=box.querySelectorAll(".release-card-cover")[i];if(img)img.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)t.lyrics=assets.lyrics;});
+   demoTracks.forEach(async(t,i)=>{const assets=await window.clearDemAudio?.inspect(t).catch(()=>null);if(!assets)return;if(assets.cover&&!t.cover){t.cover=assets.cover;const img=box.querySelectorAll(".release-card-cover")[i];if(img)img.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)t.lyrics=assets.lyrics;});
   }else{
    box.innerHTML=releaseCards.map(r=>'<article class="release-card"><a class="release-card-cover" href="artist.html?slug='+encodeURIComponent(r.artist.slug)+'">'+(r.cover_url?'<img src="'+esc(r.cover_url)+'" alt="">':'<svg><use href="images/icons.svg#i-music"></use></svg>')+'</a><div class="release-card-info"><strong>'+esc(r.title)+'</strong><span>'+esc(r.artist.name)+' · '+esc(r.release_type||title.slice(0,-1))+'</span><p>'+esc(r.description||"")+'</p></div></article>').join("")||'<div class="catalogue-empty">No '+title.toLowerCase()+' have been published yet.</div>';
   }
