@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderLyrics(track) {
     if (!lyricsLines) return;
     const lines = getLyrics(track);
+    const trackLabel=$("#lyrics-track"); if(trackLabel) trackLabel.textContent=track ? track.title+" · "+track.artist : "Choose a demo to view lyrics";
     lyricsLines.innerHTML = lines.length ? lines.map((line,i) => '<div class="lyric-line" data-lyric="'+i+'">'+escapeHtml(line.text)+'</div>').join("") : '<p class="lyrics-empty">There are no synced lyrics available for this demo yet.</p>';
     if (lyricsToggle) lyricsToggle.disabled = !lines.length;
   }
