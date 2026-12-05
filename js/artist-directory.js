@@ -57,19 +57,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         const dem = s.dem_slug ? demos.get(s.dem_slug) : null;
         const release = s.release_id ? releases.get(s.release_id) : null;
         const trackSlug = slugify(s.title);
-        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,cover:coverUrl(dem?.cover_path) || release?.cover_url || fileBase+artist.slug+"-"+trackSlug+".jpg",releaseLabel:dem ? "Demo" : (release?.title || "Release")});
+        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,demSlug:dem?.slug || null,cover:coverUrl(dem?.cover_path) || release?.cover_url || (dem ? null : fileBase+artist.slug+"-"+trackSlug+".jpg"),releaseLabel:dem ? "Demo" : (release?.release_type || "Release")});
       }
       for (const d of demRes.data || []) {
         const artist = list.find(a => a.name.toLowerCase() === String(d.artist || "").toLowerCase());
         if (!artist || tracks.some(s => s.artistSlug === artist.slug && s.title.toLowerCase() === d.title.toLowerCase())) continue;
         const trackSlug = slugify(d.title);
-        tracks.push({id:d.slug,title:d.title,artist:artist.name,artistSlug:artist.slug,packagePath:d.package_path || null,cover:coverUrl(d.cover_path) || fileBase+artist.slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
+        tracks.push({id:d.slug,title:d.title,artist:artist.name,artistSlug:artist.slug,packagePath:d.package_path || null,demSlug:d.slug,cover:coverUrl(d.cover_path) || null,lyrics:[],releaseLabel:"Demo"});
       }
       songsBox.innerHTML = tracks.map((s,i) => '<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(s.artist)+'</span></div><span class="song-album">'+s.releaseLabel+'</span><a class="song-add" href="artist.html?slug='+encodeURIComponent(s.artistSlug)+'" aria-label="Open artist"><svg aria-hidden="true"><use href="images/icons.svg#i-arrow"></use></svg></a></div>').join("") || '<div class="catalogue-empty">No songs have been published yet.</div>';
       songsBox.querySelectorAll(".song-cover img").forEach(img => img.addEventListener("error", () => { img.parentElement.innerHTML = '<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>'; }, { once: true }));
       songsBox.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click",() => window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
+      songsBox.querySelectorAll(".song-add").forEach((old,index) => { const button=document.createElement("button");button.className="song-add";button.type="button";button.setAttribute("aria-label","Add to playlist");button.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';button.addEventListener("click",()=>window.clearPlaylists?.choose(tracks[index]));old.replaceWith(button); });
+      tracks.forEach(async (track,index) => { if (!track.packagePath) return; const assets=await window.clearDemAudio?.inspect(track).catch(error=>{console.warn("DEM assets unavailable",track.title,error);return null;}); if(!assets)return; if(assets.cover){track.cover=assets.cover;const cover=songsBox.querySelectorAll(".song-cover")[index];if(cover)cover.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';} if(assets.lyrics?.length)track.lyrics=assets.lyrics; });
     }
-    window.clearArtists = list;
+    window.clearArtists = list; window.clearTracks = songsBox ? tracks : [];
   } catch (error) {
     console.error(error);
     [home,directory,songsBox].filter(Boolean).forEach(el => el.innerHTML = '<div class="catalogue-empty">Music information could not be loaded. Please try again later.</div>');
