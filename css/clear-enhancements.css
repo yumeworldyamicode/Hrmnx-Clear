@@ -35,3 +35,14 @@
 .auth-hint{font-size:10px!important;color:#777!important;margin:8px 0 16px!important;line-height:1.6}
 .song-play svg,.play-main svg,.player-play svg,.song-add svg{width:17px;height:17px;display:block;margin:auto}
 .player-play svg{width:14px;height:14px}
+
+.nav-icon,.search-icon,.icon-button svg,.circle-button svg,.player-subtle svg,.player-like svg,.song-play svg,.song-add svg,.play-main svg,.modal-close svg,.back-link svg,.hero-link svg,.section-link svg,.outline-button svg{width:18px;height:18px;display:inline-block;vertical-align:middle}
+.circle-button svg{width:15px;height:15px}
+.icon-button svg{width:17px;height:17px}
+.player-subtle svg{width:16px;height:16px}
+.player-like svg{width:18px;height:18px}
+.song-add svg{width:15px;height:15px}
+.modal-close svg{width:17px;height:17px}
+.lyrics-toggle:disabled{opacity:.35;cursor:not-allowed}
+.playlist-cover svg{width:44px;height:44px}
+.song-cover svg,.mini-cover svg{width:20px;height:20px}
