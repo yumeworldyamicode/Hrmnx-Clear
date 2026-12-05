@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const fileBase = "https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
   const coverUrl = path => path ? clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl : null;
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  const lines = value => Array.isArray(value) ? value : [];
+  const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
     const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes] = await Promise.all([
       clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type,is_active").eq("is_active",true).order("artist_name"),
