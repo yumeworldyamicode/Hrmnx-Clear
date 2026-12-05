@@ -222,7 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const next = open ?? !lyricsPanel.classList.contains("open");
     lyricsPanel.classList.toggle("open", next);
     lyricsToggle?.setAttribute("aria-expanded", String(next));
-    if (next) updateLyrics(timeNow());
+    if (next) { activeLyricIndex = -1; updateLyrics(timeNow()); }
   }
   lyricsToggle?.addEventListener("click", () => toggleLyrics());
   $("#lyrics-close")?.addEventListener("click", () => toggleLyrics(false));
