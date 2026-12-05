@@ -1,1 +1,21 @@
-document.addEventListener("DOMContentLoaded",()=>{const $=s=>document.querySelector(s);let mode="login";const form=$("#auth-form"),message=$("#auth-message"),submit=$("#auth-submit"),password=$("#auth-password");function setMode(next){mode=next;document.querySelectorAll(".auth-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.mode===mode));$("#auth-title").textContent=mode==="login"?"Welcome back.":"Make a little space.";$("#auth-subtitle").textContent=mode==="login"?"Log in to continue listening.":"Create your Clear account.";submit.innerHTML=mode==="login"?'Log in <span>↗</span>':'Create account <span>↗</span>';password.autocomplete=mode==="login"?"current-password":"new-password";message.textContent="";}document.querySelectorAll(".auth-tab").forEach(tab=>tab.addEventListener("click",()=>setMode(tab.dataset.mode)));form.addEventListener("submit",async event=>{event.preventDefault();message.textContent="";submit.disabled=true;submit.textContent=mode==="login"?"Logging in…":"Creating account…";const email=$("#auth-email").value.trim(),pass=password.value;try{if(!window.clearSupabase)throw new Error("The account service is not available right now.");if(mode==="login"){const {error}=await clearSupabase.auth.signInWithPassword({email,password:pass});if(error)throw error;location.href="index.html";return;}const {data,error}=await clearSupabase.auth.signUp({email,password:pass,options:{emailRedirectTo:location.origin+location.pathname.replace(/auth\.html(?:\?.*)?$/,"index.html")}});if(error)throw error;if(data.session){location.href="index.html";return;}message.textContent="Check your email for a confirmation link. Once confirmed, come back here to log in.";submit.textContent="Check your email";}catch(error){message.textContent=error.message||"Something went wrong. Please try again.";submit.innerHTML=mode==="login"?'Log in <span>↗</span>':'Create account <span>↗</span>';submit.disabled=false;}});if(window.clearSupabase){clearSupabase.auth.getSession().then(({data})=>{if(data.session)location.replace("index.html");});}});
+document.addEventListener("DOMContentLoaded",()=>{
+ const $=s=>document.querySelector(s),form=$("#auth-form"),message=$("#auth-message"),submit=$("#auth-submit");
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();message.textContent="";submit.disabled=true;submit.textContent="Signing in…";
+  const nemo=$("#auth-email").value.trim().toLowerCase(),password=$("#auth-password").value;
+  try{
+   if(!window.clearSupabase)throw new Error("The account service is not available right now.");
+   if(!/^[a-z0-9._-]+@nemo$/.test(nemo))throw new Error("Enter your assigned Nemo address, for example name@nemo.");
+   const username=nemo.slice(0,-5),candidates=[username+"@yumeworldyami.net",nemo];
+   let lastError=null,success=false;
+   for(const email of candidates){
+    const {error}=await clearSupabase.auth.signInWithPassword({email,password});
+    if(!error){success=true;break;}
+    lastError=error;
+   }
+   if(!success)throw lastError||new Error("Unable to sign in with those details.");
+   location.href="index.html";
+  }catch(error){message.textContent="We couldn't sign you in. Check your Nemo address and password, then try again.";console.warn("Clear sign-in:",error?.message);submit.disabled=false;submit.innerHTML='Log in <span>↗</span>';}
+ });
+ if(window.clearSupabase)clearSupabase.auth.getSession().then(({data})=>{if(data.session)location.replace("index.html");});
+});
