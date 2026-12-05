@@ -1,0 +1,33 @@
+/* Clear profile, demo playback and lyrics refinements */
+.nav-icon,.search-icon,.icon-button svg,.song-play svg,.lyrics-toggle svg{width:18px;height:18px;display:block}
+.nav-icon{font-size:0;color:inherit}.icon-button{display:grid;place-items:center}
+.artist-hero{background-size:cover;background-position:center;border-bottom:1px solid #222;padding:24px 18px;margin:0 -18px 22px;min-height:290px}
+.artist-hero.has-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050505e8,#05050599 55%,#05050550);pointer-events:none}
+.artist-hero>*{position:relative;z-index:1}
+.artist-type{display:inline-flex;margin-top:8px;color:#bcbcbc;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.artist-heading p{max-width:480px;line-height:1.7}
+.artist-controls .edit-profile-button{margin-left:auto}
+.lyrics-toggle{display:flex;align-items:center;gap:8px;border:1px solid #444;background:#101010;color:#ddd;padding:8px 11px;font-size:10px}
+.lyrics-toggle:hover,.lyrics-toggle[aria-expanded=true]{border-color:#aaa;background:#1a1a1a}
+.lyrics-panel{position:fixed;z-index:12;right:14px;top:14px;bottom:108px;width:min(380px,calc(100vw - 28px));background:#0b0b0b;border:1px solid #363636;box-shadow:0 20px 70px #000b;padding:20px;display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .32s ease,opacity .32s ease}
+.lyrics-panel.open{transform:translateX(0);opacity:1;pointer-events:auto}
+.lyrics-panel-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #292929;padding-bottom:14px}
+.lyrics-panel-head strong{font:600 16px var(--display)}
+.lyrics-close{border:0;background:transparent;color:#aaa;font-size:22px}
+.lyrics-track{font-size:10px;color:#777;margin:13px 0}
+.lyrics-lines{overflow:auto;display:flex;flex-direction:column;gap:16px;padding:22px 4px;scrollbar-width:thin}
+.lyric-line{font:600 clamp(17px,2.4vw,23px)/1.35 var(--display);color:#656565;transition:color .25s,transform .25s;transform-origin:left center}
+.lyric-line.active{color:#fff;transform:scale(1.025)}
+.lyrics-empty{color:#777;font-size:12px;line-height:1.7;margin:auto 0}
+.profile-editor{width:min(560px,calc(100% - 28px));max-height:88vh;overflow:auto;background:#101010;border:1px solid #454545;color:#f4f4f4;padding:25px}
+.profile-editor::backdrop{background:#000c;backdrop-filter:blur(7px)}
+.profile-editor h2{font:600 23px var(--display);margin:0 0 8px}
+.profile-editor p{color:#888;font-size:11px;line-height:1.6;margin:0 0 20px}
+.profile-editor label{display:block;color:#bbb;font-size:10px;margin:14px 0 7px}
+.profile-editor input,.profile-editor textarea,.profile-editor select{width:100%;background:#080808;border:1px solid #393939;color:#eee;padding:11px}
+.profile-editor textarea{min-height:110px;resize:vertical}
+.profile-editor .editor-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.profile-editor .modal-submit{padding:11px 16px}
+.profile-upload{display:flex;align-items:center;gap:10px}.profile-upload input{font-size:10px}
+.player-right{gap:14px}
+@media(max-width:640px){.lyrics-panel{top:8px;right:8px;bottom:85px;width:calc(100vw - 16px)}.artist-hero{margin:0 -2px 18px;padding:18px 12px}.artist-controls .edit-profile-button{margin-left:0}.artist-controls{flex-wrap:wrap}}
