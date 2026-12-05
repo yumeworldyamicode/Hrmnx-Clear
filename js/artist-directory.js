@@ -7,13 +7,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const lines = value => Array.isArray(value) ? value : [];
   try {
-    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes] = await Promise.all([
+    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes] = await Promise.all([
       clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type,is_active").eq("is_active",true).order("artist_name"),
       clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
       clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
       clearSupabase.from("in_music_home_songs").select("id,title,home_artist_id,release_id,dem_slug,synced_lyrics,created_at").order("created_at",{ascending:false}),
       clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
-      clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio")
+      clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
+      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type")
     ]);
     if (homeRes.error) throw homeRes.error;
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
@@ -21,12 +22,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     (homeRes.data || []).forEach(a => {
       const custom = customProfiles.get(a.slug);
       const dbType = a.artist_name.toLowerCase() === "seiun" ? "group" : (a.artist_type === "group" ? "group" : "soloist");
-      artists.set(a.slug,{id:a.id,slug:a.slug,name:a.artist_name,bio:custom?.bio || a.description,avatar:custom?.avatar_url || a.avatar_url,banner:custom?.banner_url,type:custom?.profile_type || dbType,source:"Hrmnx"});
+      artists.set(a.slug,{id:a.id,slug:a.slug,name:custom?.artist_name || a.artist_name,bio:custom?.bio || a.description,avatar:custom?.avatar_url || a.avatar_url,banner:custom?.banner_url,type:custom?.profile_type || dbType,source:"Hrmnx"});
     });
     const profiles = new Map((profileRes.data || []).map(p => [p.user_id,p]));
     (verifiedRes.data || []).forEach(a => {
       const slug = slugify(a.artist_name), p = profiles.get(a.user_id) || {}, custom = customProfiles.get(slug), current = artists.get(slug) || {};
-      artists.set(slug,{...current,slug,name:a.artist_name,bio:custom?.bio || current.bio || p.bio || "",avatar:custom?.avatar_url || current.avatar || p.avatar_url,banner:custom?.banner_url || current.banner,type:custom?.profile_type || current.type || "soloist",source:"Verified artist"});
+      artists.set(slug,{...current,slug,name:custom?.artist_name || a.artist_name,bio:custom?.bio || current.bio || p.bio || "",avatar:custom?.avatar_url || current.avatar || p.avatar_url,banner:custom?.banner_url || current.banner,type:custom?.profile_type || current.type || "soloist",source:"Verified artist"});
     });
     const list = [...artists.values()];
     const typeLabel = type => type === "producer" ? "Producer" : type === "group" ? "Group" : "Soloist";
@@ -35,13 +36,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (directory) directory.innerHTML = list.map(card).join("") || '<div class="catalogue-empty">No artists have been published yet.</div>';
     if (songsBox) {
       const demos = new Map((demRes.data || []).map(d => [d.slug,d]));
+      const releases = new Map((releaseRes.data || []).map(r => [r.id,r]));
       const tracks = [];
       for (const s of songRes.data || []) {
         const artist = list.find(a => a.id === s.home_artist_id);
         if (!artist) continue;
         const dem = s.dem_slug ? demos.get(s.dem_slug) : null;
+        const release = s.release_id ? releases.get(s.release_id) : null;
         const trackSlug = slugify(s.title);
-        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,cover:coverUrl(dem?.cover_path) || fileBase+artist.slug+"-"+trackSlug+".jpg",releaseLabel:"Demo"});
+        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,cover:coverUrl(dem?.cover_path) || release?.cover_url || fileBase+artist.slug+"-"+trackSlug+".jpg",releaseLabel:dem ? "Demo" : (release?.title || "Release")});
       }
       for (const d of demRes.data || []) {
         const artist = list.find(a => a.name.toLowerCase() === String(d.artist || "").toLowerCase());
