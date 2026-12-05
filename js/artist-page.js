@@ -1,1 +1,50 @@
-document.addEventListener("DOMContentLoaded",async()=>{const $=s=>document.querySelector(s),esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const slug=new URLSearchParams(location.search).get("slug"),fileBase="https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";if(!slug){$("#artist-name").textContent="Artist not found";return;}try{const [homeRes,verifiedRes,profilesRes,songsRes,demRes]=await Promise.all([clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type").eq("slug",slug).maybeSingle(),clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),clearSupabase.from("in_music_home_songs").select("id,title,home_artist_id,release_id,created_at").order("created_at",{ascending:false}),clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility").eq("is_public",true).eq("visibility","public")]);if(homeRes.error)throw homeRes.error;let artist=homeRes.data;const verifiedArtist=(verifiedRes.data||[]).find(a=>(a.artist_name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);if(!artist&&!verifiedArtist){$("#artist-name").textContent="Artist not found";$("#artist-bio").textContent="This artist page is not available.";return;}const profile=verifiedArtist?(profilesRes.data||[]).find(p=>p.user_id===verifiedArtist.user_id):null;artist=artist||{artist_name:verifiedArtist.artist_name,description:profile?.bio,avatar_url:profile?.avatar_url,artist_type:"artist",id:null};const name=artist.artist_name;document.title=name+" - Clear";$("#artist-name").textContent=name;$("#artist-bio").textContent=artist.description||profile?.bio||"";const portrait=$("#artist-portrait");if(artist.avatar_url)portrait.innerHTML='<img src="'+esc(artist.avatar_url)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();const tracks=[];for(const s of songsRes.data||[]){if(artist.id&&s.home_artist_id===artist.id)tracks.push({id:s.id,title:s.title,artist:name,artistSlug:slug});}for(const d of demRes.data||[]){if(String(d.artist||"").toLowerCase()===name.toLowerCase()&&!tracks.some(s=>s.title.toLowerCase()===d.title.toLowerCase()))tracks.push({id:d.slug,title:d.title,artist:name,artistSlug:slug});}const songItems=tracks.map(s=>{const trackSlug=s.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return{...s,audio:fileBase+slug+"-"+trackSlug+".wav",cover:fileBase+slug+"-"+trackSlug+".jpg"};});window.clearQueue=songItems;const list=$("#artist-songs");if(!songItems.length)list.innerHTML='<div class="catalogue-empty">There are no songs published here yet.</div>';else{list.innerHTML=songItems.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'">▶</button><div class="song-cover" data-cover="'+esc(s.cover)+'">♫</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(name)+'</span></div><span class="song-album">—</span><span></span></div>').join("");list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(songItems[Number(b.dataset.song)])));list.querySelectorAll("[data-cover]").forEach(el=>{const img=new Image();img.src=el.dataset.cover;img.alt="";img.onload=()=>{el.textContent="";el.appendChild(img);};});}$("#artist-play").disabled=!songItems.length;$("#artist-play").addEventListener("click",()=>{if(songItems[0])window.clearPlayer?.play(songItems[0]);});}catch(error){console.error(error);$("#artist-name").textContent="Unable to load artist";$("#artist-bio").textContent="Please try again later.";}});
+document.addEventListener("DOMContentLoaded",async()=>{
+ const $=s=>document.querySelector(s),esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const slug=new URLSearchParams(location.search).get("slug"),fileBase="https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
+ const slugify=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const coverUrl=path=>path?clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl:null;
+ if(!slug){$("#artist-name").textContent="Artist not found";return;}
+ try{
+  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes]=await Promise.all([
+   clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type").eq("slug",slug).maybeSingle(),
+   clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),
+   clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
+   clearSupabase.from("in_music_home_songs").select("id,title,home_artist_id,release_id,dem_slug,synced_lyrics,created_at").order("created_at",{ascending:false}),
+   clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
+   clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio").eq("artist_slug",slug).maybeSingle()
+  ]);
+  if(homeRes.error)throw homeRes.error;
+  let artist=homeRes.data;
+  const verified=(verifiedRes.data||[]).find(a=>slugify(a.artist_name)===slug);
+  if(!artist&&!verified){$("#artist-name").textContent="Artist not found";$("#artist-bio").textContent="This artist page is not available.";return;}
+  const publicProfile=verified?(profilesRes.data||[]).find(p=>p.user_id===verified.user_id):null;
+  const custom=clearProfileRes.data;
+  artist=artist||{artist_name:verified.artist_name,description:publicProfile?.bio,avatar_url:publicProfile?.avatar_url,artist_type:"solo"};
+  const name=artist.artist_name,type=custom?.profile_type||(artist.artist_type==="group"?"group":"soloist"),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
+  document.title=name+" - Clear";$("#artist-name").textContent=custom?.artist_name||name;$("#artist-bio").textContent=custom?.bio??artist.description??publicProfile?.bio??"";
+  const typeNode=$("#artist-type");if(typeNode)typeNode.textContent=typeLabel;
+  const hero=$(".artist-hero");if(custom?.banner_url){hero.style.backgroundImage='url("'+esc(custom.banner_url)+'")';hero.classList.add("has-banner");}
+  const portrait=$("#artist-portrait"),avatar=custom?.avatar_url||artist.avatar_url||publicProfile?.avatar_url;
+  if(avatar)portrait.innerHTML='<img src="'+esc(avatar)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();
+  const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),tracks=[];
+  for(const s of songsRes.data||[]){
+   if(!artist.id||s.home_artist_id!==artist.id)continue;
+   const dem=s.dem_slug?demos.get(s.dem_slug):null,trackSlug=slugify(s.title);
+   tracks.push({id:s.id,title:s.title,artist:name,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:[],packagePath:dem?.package_path||null,cover:coverUrl(dem?.cover_path)||fileBase+slug+"-"+trackSlug+".jpg",releaseLabel:"Demo"});
+  }
+  for(const d of demRes.data||[]){
+   if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
+   const trackSlug=slugify(d.title);
+   tracks.push({id:d.slug,title:d.title,artist:name,artistSlug:slug,packagePath:d.package_path||null,cover:coverUrl(d.cover_path)||fileBase+slug+"-"+trackSlug+".jpg",lyrics:[],releaseLabel:"Demo"});
+  }
+  window.clearQueue=tracks;
+  const list=$("#artist-songs");
+  if(!tracks.length)list.innerHTML='<div class="catalogue-empty">There are no demos published here yet.</div>';
+  else{
+   list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'♫')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(name)+'</span></div><span class="song-album">Demo</span><span></span></div>').join("");
+   list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
+  }
+  $("#artist-play").disabled=!tracks.length;$("#artist-play").addEventListener("click",()=>{if(tracks[0])window.clearPlayer?.play(tracks[0]);});
+  window.clearArtistPage={slug,name,type};
+ }catch(error){console.error(error);$("#artist-name").textContent="Unable to load artist";$("#artist-bio").textContent="Please try again later.";}
+});
