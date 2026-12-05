@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   try{
    let cover=old?.cover||null;const file=$("#playlist-artwork")?.files?.[0];if(file)cover=await imageData(file);
    if(editing)playlists=playlists.map(item=>item.id===editing?{...item,name,description:$("#playlist-desc").value.trim(),cover}:item);
-   else{const item={id:crypto.randomUUID(),name,description:$("#playlist-desc").value.trim(),cover,songs:[]};playlists.unshift(item);activeId=item.id;}
+   else{const item={id:crypto.randomUUID(),name,description:$("#playlist-desc").value.trim(),cover,songs:[]};if(pendingSong){item.songs.push({...pendingSong});pendingSong=null;}playlists.unshift(item);activeId=item.id;}
    persist();modal.close();render();if(activeId)openPlaylist(activeId);
   }catch(error){alert(error.message||"Unable to save playlist artwork.");}
   finally{submit.disabled=false;}
