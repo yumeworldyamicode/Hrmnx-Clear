@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const coverUrl=path=>path?clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl:null;
  if(!slug){$("#artist-name").textContent="Artist not found";return;}
  try{
-  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes]=await Promise.all([
+  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes]=await Promise.all([
    clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type").eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),
    clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
@@ -13,15 +13,16 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
    clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio").eq("artist_slug",slug).maybeSingle(),
    clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type"),
-   clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("username",slug).eq("profile_type","producer").maybeSingle()
+   clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("username",slug).eq("profile_type","producer").maybeSingle(),
+   clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio").eq("slug",slug).maybeSingle()
   ]);
   if(homeRes.error)throw homeRes.error;
   let artist=homeRes.data;
   const verified=(verifiedRes.data||[]).find(a=>slugify(a.artist_name)===slug);
-  if(!artist&&!verified&&!producerProfileRes.data){$("#artist-name").textContent="Artist not found";$("#artist-bio").textContent="This artist page is not available.";return;}
+  if(!artist&&!verified&&!producerProfileRes.data&&!artistRes.data){$("#artist-name").textContent="Artist not found";$("#artist-bio").textContent="This artist page is not available.";return;}
   const publicProfile=verified?(profilesRes.data||[]).find(p=>p.user_id===verified.user_id):null;
   const custom=clearProfileRes.data;
-  artist=artist||{artist_name:verified?.artist_name||producerProfileRes.data?.display_name||producerProfileRes.data?.username,description:publicProfile?.bio||producerProfileRes.data?.bio,avatar_url:publicProfile?.avatar_url||producerProfileRes.data?.avatar_url,artist_type:producerProfileRes.data?"producer":"solo"};
+  artist=artist||{id:artistRes.data?.id,artist_name:verified?.artist_name||producerProfileRes.data?.display_name||producerProfileRes.data?.username||artistRes.data?.name,description:publicProfile?.bio||producerProfileRes.data?.bio||artistRes.data?.bio||artistRes.data?.description,avatar_url:publicProfile?.avatar_url||producerProfileRes.data?.avatar_url||artistRes.data?.avatar_url,artist_type:producerProfileRes.data?"producer":"solo"};
   const name=artist.artist_name,displayName=custom?.artist_name||name,type=custom?.profile_type||(artist.artist_type==="producer"?"producer":artist.artist_type==="group"?"group":"soloist"),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
   document.title=displayName+" - Clear";$("#artist-name").textContent=displayName;$("#artist-bio").textContent=custom?.bio??artist.description??publicProfile?.bio??"";
   const typeNode=$("#artist-type");if(typeNode)typeNode.textContent=typeLabel;
