@@ -9,7 +9,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const lyricsPanel = $("#lyrics-panel"), lyricsLines = $("#lyrics-lines"), lyricsToggle = $("#lyrics-toggle");
 
   function getLyrics(track) {
-    const rawLines = Array.isArray(track?.lyrics) ? track.lyrics : (Array.isArray(track?.lyrics?.lines) ? track.lyrics.lines : []);
+    const raw = track?.lyrics;
+    const rawLines = Array.isArray(raw) ? raw : (Array.isArray(raw?.rules) ? raw.rules : Array.isArray(raw?.lines) ? raw.lines : Array.isArray(raw?.synced_lyrics) ? raw.synced_lyrics : []);
     return rawLines.map((line, index) => {
       const value = line.time ?? line.start ?? line.timestamp ?? line.start_time ?? line.startTime ?? line.offset ?? 0;
       let seconds = typeof value === "string" && value.includes(":")
