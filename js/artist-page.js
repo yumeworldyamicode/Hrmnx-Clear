@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const publicProfile=verified?(profilesRes.data||[]).find(p=>p.user_id===verified.user_id):null;
   const custom=clearProfileRes.data;
   artist=artist||{id:artistRes.data?.id,artist_name:verified?.artist_name||producerProfileRes.data?.display_name||producerProfileRes.data?.username||artistRes.data?.name,description:publicProfile?.bio||producerProfileRes.data?.bio||artistRes.data?.bio||artistRes.data?.description,avatar_url:publicProfile?.avatar_url||producerProfileRes.data?.avatar_url||artistRes.data?.avatar_url,artist_type:producerProfileRes.data?"producer":"solo"};
-  const name=artist.artist_name,displayName=custom?.artist_name||name,type=custom?.profile_type||(artist.artist_type==="producer"?"producer":(artist.artist_name||"").toLowerCase()==="seiun"||artist.artist_type==="group"?"group":"soloist"),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
+  const name=artist.artist_name,displayName=custom?.artist_name||name,type=custom?.profile_type||(artist.artist_type==="producer"?"producer":(((artist.artist_name||"").toLowerCase()==="seiun"||artist.artist_type==="group")?"group":"soloist")),typeLabel=type==="producer"?"Producer":type==="group"?"Group":"Soloist";
   document.title=displayName+" - Clear";$("#artist-name").textContent=displayName;$("#artist-bio").textContent=custom?.bio??artist.description??publicProfile?.bio??"";
   const typeNode=$("#artist-type");if(typeNode)typeNode.textContent=typeLabel;
   const hero=$(".artist-hero");if(custom?.banner_url){hero.style.backgroundImage='url("'+encodeURI(custom.banner_url)+'")';hero.classList.add("has-banner");}
