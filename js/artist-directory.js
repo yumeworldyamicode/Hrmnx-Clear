@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const home = $("#home-artists"), directory = $("#artist-directory"), songsBox = $("#home-songs");
   const fileBase = "https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
-  const coverUrl = path => path ? clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl : null;
+  const coverUrl = path => !path ? null : /^https?:\/\//i.test(path) ? path : clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
@@ -16,7 +16,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
       clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,home_artist_id"),
       clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer"),
-      clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio"),\n      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note")
+      clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio"),
+      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note")
     ]);
     const failed=[homeRes,verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes].find(r=>r.error); if(failed) throw failed.error;
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
