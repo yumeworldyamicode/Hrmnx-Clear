@@ -44,11 +44,12 @@
   if(!playing||scheduled.has(o.key)||o.start+o.item.duration<=e)return;
   const offset=Math.max(0,e-o.start),when=ctx.currentTime+Math.max(0,o.start-e),source=ctx.createBufferSource(),gain=ctx.createGain();
   source.buffer=o.item.buffer;
-  const fi=(o.item.type==="separator"?station.separator_fade_in_ms:station.song_fade_in_ms)/1000;
-  const fo=(o.item.type==="separator"?station.separator_fade_out_ms:station.song_fade_out_ms)/1000;
-  const remaining=Math.max(0,o.item.duration-offset),level=offset>0?(fi>offset?offset/Math.max(.001,fi):1):0;
+  const fi=Number((o.item.type==="separator"?station.separator_fade_in_ms:station.song_fade_in_ms)||0)/1000;
+  const fo=Number((o.item.type==="separator"?station.separator_fade_out_ms:station.song_fade_out_ms)||0)/1000;
+  const remaining=Math.max(0,o.item.duration-offset),level=offset>0?(fi>offset?offset/Math.max(.001,fi):1):(fi>0?0:1);
   gain.gain.setValueAtTime(level,when);
   if(offset===0&&fi>0)gain.gain.linearRampToValueAtTime(1,when+Math.min(fi,o.item.duration));
+  else if(offset>0&&fi>offset)gain.gain.linearRampToValueAtTime(1,when+(fi-offset));
   if(fo>0&&remaining>fo)gain.gain.setValueAtTime(1,when+remaining-fo);
   if(fo>0)gain.gain.linearRampToValueAtTime(0,when+remaining);else gain.gain.setValueAtTime(1,when+remaining);
   source.connect(gain);gain.connect(master);scheduled.set(o.key,{source,gain});
