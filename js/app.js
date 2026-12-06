@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  let activeId=null,pendingSong=null;
  const musicIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>',playIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg>',clockIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-clock"></use></svg>',plusIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';
  const persist=()=>localStorage.setItem("clear-playlists",JSON.stringify(playlists));
+ const safeCover=value=>/^blob:/i.test(String(value||""))?null:value;
  const esc=value=>String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function show(name){Object.entries(views).forEach(([key,view])=>view?.classList.toggle("active-view",key===name));window.scrollTo({top:0,behavior:"smooth"});}
  document.querySelectorAll('[data-view="library"]').forEach(button=>button.addEventListener("click",()=>show("library")));
@@ -54,9 +55,10 @@ document.addEventListener("DOMContentLoaded",()=>{
   const item=playlists.find(x=>x.id===id);if(!item)return;activeId=id;
   $("#playlist-title").textContent=item.name;$("#playlist-description").textContent=item.description||"Your own collection.";$("#playlist-meta").textContent=(item.songs||[]).length+" songs";
   const cover=$("#playlist-cover");cover.innerHTML=item.cover?'<img src="'+esc(item.cover)+'" alt="Playlist artwork">':musicIcon;
-  const rows=(item.songs||[]).map((song,index)=>'<div class="song-row"><span class="song-number">'+(index+1)+'</span><button class="song-play" data-play="'+index+'" aria-label="Play '+esc(song.title)+'">'+playIcon+'</button><div class="song-cover">'+(song.cover?'<img src="'+esc(song.cover)+'" alt="">':musicIcon)+'</div><div class="song-title"><strong>'+esc(song.title)+'</strong><span>'+esc(song.artist)+'</span></div><span class="song-album">'+esc(song.releaseLabel||"Demo")+'</span><span></span></div>').join("");
+  const rows=(item.songs||[]).map((song,index)=>'<div class="song-row"><span class="song-number">'+(index+1)+'</span><button class="song-play" data-play="'+index+'" aria-label="Play '+esc(song.title)+'">'+playIcon+'</button><div class="song-cover">'+(safeCover(song.cover)?'<img src="'+esc(safeCover(song.cover))+'" alt="">':musicIcon)+'</div><div class="song-title"><strong>'+esc(song.title)+'</strong><span>'+esc(song.artist)+'</span></div><span class="song-album">'+esc(song.releaseLabel||"Demo")+'</span><span></span></div>').join("");
   $("#playlist-view .track-list").innerHTML='<div class="track-list-head"><span>#</span><span>Song</span><span>Artist</span><span>Release</span><span>'+clockIcon+'</span></div>'+(rows||'<div class="track-empty">Add songs to this playlist from the catalogue or an artist page.</div>');
   document.querySelectorAll("[data-play]").forEach(button=>button.addEventListener("click",()=>window.clearPlayer?.play(item.songs[Number(button.dataset.play)])));
+  (item.songs||[]).forEach(async(song,index)=>{if(!song.packagePath||!window.clearDemAudio?.inspect)return;const assets=await window.clearDemAudio.inspect(song).catch(()=>null);if(!assets?.cover)return;song.cover=assets.cover;const target=document.querySelectorAll("#playlist-view .song-row .song-cover")[index];if(target)target.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';});
   show("playlist");
  }
  const picker=document.createElement("dialog");picker.className="modal playlist-picker";picker.innerHTML='<form method="dialog"><button class="modal-close" aria-label="Close"><svg><use href="images/icons.svg#i-close"></use></svg></button><h2>Add to playlist</h2><div class="playlist-picker-list"></div><button type="button" class="outline-button" id="picker-create">Create a new playlist</button></form>';document.body.append(picker);
@@ -71,7 +73,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  function addToPlaylist(id){
   const item=playlists.find(x=>x.id===id);if(!item||!pendingSong)return;
   item.songs=item.songs||[];
-  if(!item.songs.some(song=>song.id===pendingSong.id&&song.title===pendingSong.title))item.songs.push({...pendingSong});
+  if(!item.songs.some(song=>song.id===pendingSong.id&&song.title===pendingSong.title))item.songs.push({...pendingSong,cover:safeCover(pendingSong.cover)});
   persist();render();if(activeId===id)openPlaylist(id);pendingSong=null;
  }
  window.clearPlaylists={choose,addToPlaylist,list:()=>playlists};
