@@ -3,22 +3,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const home = $("#home-artists"), directory = $("#artist-directory"), songsBox = $("#home-songs");
   const fileBase = "https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
-  const coverUrl = path => path ? clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl : null;
+  const coverUrl = path => !path ? null : /^https?:\/\//i.test(path) ? path : clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
-    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes] = await Promise.all([
+    const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes, homeCreditsRes] = await Promise.all([
       clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type,is_active").eq("is_active",true).order("artist_name"),
       clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
       clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
       clearSupabase.from("in_music_home_songs").select("id,title,home_artist_id,release_id,dem_slug,synced_lyrics,created_at").order("created_at",{ascending:false}),
-      clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
+      clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path,contributions").eq("is_public",true).eq("visibility","public"),
       clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
-      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type"),
+      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,home_artist_id"),
       clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer"),
-      clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio")
+      clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio"),
+      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note")
     ]);
-    if (homeRes.error) throw homeRes.error;
+    if(homeRes.error)throw homeRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
     const artists = new Map();
     (homeRes.data || []).forEach(a => {
@@ -57,21 +58,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         const dem = s.dem_slug ? demos.get(s.dem_slug) : null;
         const release = s.release_id ? releases.get(s.release_id) : null;
         const trackSlug = slugify(s.title);
-        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,demSlug:dem?.slug || null,cover:coverUrl(dem?.cover_path) || release?.cover_url || (dem ? null : fileBase+artist.slug+"-"+trackSlug+".jpg"),releaseLabel:dem ? "Demo" : (release?.release_type || "Release")});
+        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,demSlug:dem?.slug || null,cover:coverUrl(dem?.cover_path) || coverUrl(release?.cover_url) || (dem ? null : fileBase+artist.slug+"-"+trackSlug+".jpg"),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(homeCreditsRes.data||[]).filter(c=>c.dem_slug===dem?.slug).map(c=>({name:(homeRes.data||[]).find(a=>a.id===c.home_artist_id)?.artist_name||"In-Home Artist",role:c.credit_role,note:c.credit_note}))],releaseLabel:dem ? "Demo" : (release?.release_type || "Release")});
       }
       for (const d of demRes.data || []) {
         const artist = list.find(a => a.name.toLowerCase() === String(d.artist || "").toLowerCase());
         if (!artist || tracks.some(s => s.artistSlug === artist.slug && s.title.toLowerCase() === d.title.toLowerCase())) continue;
         const trackSlug = slugify(d.title);
-        tracks.push({id:d.slug,title:d.title,artist:artist.name,artistSlug:artist.slug,packagePath:d.package_path || null,demSlug:d.slug,cover:coverUrl(d.cover_path) || null,lyrics:[],releaseLabel:"Demo"});
+        tracks.push({id:d.slug,title:d.title,artist:artist.name,artistSlug:artist.slug,packagePath:d.package_path || null,demSlug:d.slug,cover:coverUrl(d.cover_path) || null,lyrics:[],contributions:d.contributions||[],releaseLabel:"Demo"});
       }
       songsBox.innerHTML = tracks.map((s,i) => '<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(s.artist)+'</span></div><span class="song-album">'+s.releaseLabel+'</span><a class="song-add" href="artist.html?slug='+encodeURIComponent(s.artistSlug)+'" aria-label="Open artist"><svg aria-hidden="true"><use href="images/icons.svg#i-arrow"></use></svg></a></div>').join("") || '<div class="catalogue-empty">No songs have been published yet.</div>';
-      songsBox.querySelectorAll(".song-cover img").forEach(img => img.addEventListener("error", () => { img.parentElement.innerHTML = '<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>'; }, { once: true }));
+      songsBox.querySelectorAll(".song-cover img").forEach((img,index) => img.addEventListener("error", async () => { const track=tracks[index];const assets=track?.packagePath?await window.clearDemAudio?.inspect(track).catch(()=>null):null;if(assets?.cover){track.cover=assets.cover;img.src=assets.cover;}else img.parentElement.innerHTML = '<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>'; }, { once: true }));
       songsBox.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click",() => window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
       songsBox.querySelectorAll(".song-add").forEach((old,index) => { const button=document.createElement("button");button.className="song-add";button.type="button";button.setAttribute("aria-label","Add to playlist");button.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';button.addEventListener("click",()=>window.clearPlaylists?.choose(tracks[index]));old.replaceWith(button); });
       tracks.forEach(async (track,index) => { if (!track.packagePath) return; const assets=await window.clearDemAudio?.inspect(track).catch(error=>{console.warn("DEM assets unavailable",track.title,error);return null;}); if(!assets)return; if(assets.cover&&!track.cover){track.cover=assets.cover;const cover=songsBox.querySelectorAll(".song-cover")[index];if(cover)cover.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';} if(assets.lyrics?.length)track.lyrics=assets.lyrics; });
     }
-    window.clearArtists = list; window.clearTracks = songsBox ? tracks : [];
+    window.clearArtists = list; window.clearTracks = songsBox ? tracks : []; window.clearQueue = window.clearTracks; window.clearPlayer?.setQueue(window.clearQueue);
   } catch (error) {
     console.error(error);
     [home,directory,songsBox].filter(Boolean).forEach(el => el.innerHTML = '<div class="catalogue-empty">Music information could not be loaded. Please try again later.</div>');

@@ -91,7 +91,7 @@
         }
         let lyrics = normaliseLyrics(manifest, zip);
         if (lyrics && typeof lyrics.then === "function") lyrics = await lyrics;
-        return { cover, lyrics: lyrics || [] };
+        return { cover, lyrics: lyrics || [], contributions: manifest?.contributions || manifest?.credits || [] };
       })());
     }
     try { return await lyricCache.get(track.packagePath); }

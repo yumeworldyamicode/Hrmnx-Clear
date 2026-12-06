@@ -11,7 +11,7 @@
 <body>
 <div class="app-shell">
 <aside class="sidebar">
-<a class="brand" href="index.html" aria-label="Clear home"><canvas id="sidebar-mark" width="70" height="70"></canvas><span>clear</span></a>
+<a class="brand" href="index.html" aria-label="Clear home"><img class="brand-mark" src="images/clear.svg" alt=""><span>clear</span></a>
 <nav class="primary-nav" aria-label="Main navigation">
 <a class="nav-link active" href="index.html"><svg class="nav-icon" aria-hidden="true"><use href="images/icons.svg#i-home"></use></svg>Home</a>
 <a class="nav-link" href="artists.html"><svg class="nav-icon" aria-hidden="true"><use href="images/icons.svg#i-artists"></use></svg>Artists</a><a class="nav-link" href="browse.html?type=demos">Demos</a><a class="nav-link" href="browse.html?type=albums">Albums</a><a class="nav-link" href="browse.html?type=singles">Singles</a><a class="nav-link" href="browse.html?type=eps">EPs</a>
@@ -34,6 +34,7 @@
 <div class="hero-copy"><h2>Listen a little<br>closer.</h2><p>Discover the Hrmnx catalogue.</p><a class="hero-link" href="artists.html">Explore artists <svg><use href="images/icons.svg#i-arrow"></use></svg></a></div>
 <div class="hero-model"><canvas id="clear-3d-logo" aria-label="Animated metallic Clear logo"></canvas><div class="model-shadow"></div></div>
 </section>
+<section class="content-section"><div class="section-heading"><h2>Radio stations</h2><a href="https://nemawashi.hrmnx.site/radio" class="section-link">Manage stations <svg><use href="images/icons.svg#i-arrow"></use></svg></a></div><div class="radio-station-grid" id="home-radio-stations"><div class="catalogue-empty">Loading radio stations…</div></div></section>
 <section class="content-section">
 <div class="section-heading"><h2>Artists</h2><a href="artists.html" class="section-link">View all <svg><use href="images/icons.svg#i-arrow"></use></svg></a></div>
 <div class="artist-grid" id="home-artists"><div class="catalogue-empty">Loading artists…</div></div>
@@ -64,5 +65,5 @@
 </footer>
 <dialog class="modal" id="playlist-modal"><form method="dialog" id="playlist-form"><button class="modal-close" value="cancel" aria-label="Close"><svg><use href="images/icons.svg#i-close"></use></svg></button><h2 id="modal-title">Create a playlist</h2><label for="playlist-name">Name</label><input id="playlist-name" maxlength="60" placeholder="Give your playlist a name" required><label for="playlist-desc">Description <span>Optional</span></label><textarea id="playlist-desc" rows="3" maxlength="180" placeholder="A little note about this collection"></textarea><button class="modal-submit" id="save-playlist" value="default">Create playlist <svg><use href="images/icons.svg#i-arrow"></use></svg></button></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="js/supabase.js"></script><script src="js/metal-logo.js"></script><script src="js/prodem-format.js"></script><script src="js/clear-dem-audio.js"></script><script src="js/player.js"></script><script src="js/artist-directory.js"></script><script src="js/app.js"></script><script src="js/search-nav.js"></script>
+<script src="js/supabase.js"></script><script src="js/metal-logo.js"></script><script src="js/prodem-format.js"></script><script src="js/clear-dem-audio.js"></script><script src="js/player.js"></script><script src="js/radio-directory.js"></script><script src="js/artist-directory.js"></script><script src="js/app.js"></script><script src="js/search-nav.js"></script>
 </body></html>
