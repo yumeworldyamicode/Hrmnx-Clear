@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const $=s=>document.querySelector(s),esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const slug=new URLSearchParams(location.search).get("slug"),fileBase="https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
  const slugify=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
- const coverUrl=path=>path?clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl:null;
+ const coverUrl=path=>!path?null:/^https?:\/\//i.test(path)?path:clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
  if(!slug){$("#artist-name").textContent="Artist not found";return;}
  try{
   const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes]=await Promise.all([
@@ -14,7 +14,9 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio").eq("artist_slug",slug).maybeSingle(),
    clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,home_artist_id"),
    clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("username",slug).eq("profile_type","producer").maybeSingle(),
-   clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio").eq("slug",slug).maybeSingle(),\n   clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note"),\n   clearSupabase.from("in_music_home_artists").select("id,artist_name")
+   clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio").eq("slug",slug).maybeSingle(),
+   clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note"),
+   clearSupabase.from("in_music_home_artists").select("id,artist_name")
   ]);
   const failed=[homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].find(r=>r.error);if(failed)throw failed.error;
   let artist=homeRes.data;
@@ -40,7 +42,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    const trackSlug=slugify(d.title);
    tracks.push({id:d.slug,title:d.title,artist:displayName,artistSlug:slug,packagePath:d.package_path||null,demSlug:d.slug,cover:coverUrl(d.cover_path)||null,lyrics:[],contributions:[...(Array.isArray(d.contributions)?d.contributions:[]),...(creditsByDem.get(d.slug)||[])],releaseLabel:"Demo"});
   }
-  window.clearQueue=tracks;
+  window.clearQueue=tracks;window.clearPlayer?.setQueue(tracks);
   const releaseList=$("#artist-releases");
   const artistReleases=(releasesRes.data||[]).filter(r=>artist.id&&r.home_artist_id===artist.id);
   if(releaseList){
@@ -59,8 +61,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const list=$("#artist-songs");
   if(!tracks.length)list.innerHTML='<div class="catalogue-empty">There are no demos published here yet.</div>';
   else{
-   list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(displayName)+'</span></div><span class="song-album">'+esc(s.releaseLabel)+'</span><span></span></div>').join("");
-   list.querySelectorAll(".song-cover img").forEach(img=>img.addEventListener("error",()=>{img.parentElement.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';},{once:true}));
+   list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(displayName)+'</span>'+(s.contributions?.length?'<small>Credits: '+esc(s.contributions.map(c=>typeof c==="string"?c:(c.name||c.artist_name||c.username||"Contributor")).join(", "))+'</small>':"")+'</div><span class="song-album">'+esc(s.releaseLabel)+'</span><span></span></div>').join("");
+   list.querySelectorAll(".song-cover img").forEach((img,index)=>img.addEventListener("error",async()=>{const track=tracks[index],assets=track?.packagePath?await window.clearDemAudio?.inspect(track).catch(()=>null):null;if(assets?.cover){track.cover=assets.cover;img.src=assets.cover;}else img.parentElement.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';},{once:true}));
    list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
    list.querySelectorAll(".song-row").forEach((row,index)=>{const slot=row.lastElementChild,button=document.createElement("button");button.className="song-add";button.type="button";button.setAttribute("aria-label","Add to playlist");button.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';button.addEventListener("click",()=>window.clearPlaylists?.choose(tracks[index]));slot.replaceWith(button);});
    tracks.forEach(async(track,index)=>{if(!track.packagePath)return;const assets=await window.clearDemAudio?.inspect(track).catch(error=>{console.warn("DEM assets unavailable",track.title,error);return null;});if(!assets)return;if(assets.cover&&(!track.cover||track.cover.startsWith("https://bftgnubawqwvpbqkldpm.supabase.co/storage/"))){track.cover=assets.cover;const cover=list.querySelectorAll(".song-cover")[index];if(cover)cover.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';}if(assets.lyrics?.length)track.lyrics=assets.lyrics;if(assets.contributions?.length&&!track.contributions?.length)track.contributions=assets.contributions;});
