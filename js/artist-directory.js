@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio"),
       clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note")
     ]);
-    const failed=[homeRes,verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes].find(r=>r.error); if(failed) throw failed.error;
+    if(homeRes.error)throw homeRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
     const artists = new Map();
     (homeRes.data || []).forEach(a => {
