@@ -79,6 +79,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(index>=0){queue=source.slice();queueIndex=index;}else{queue=[track];queueIndex=0;}
  }
  async function play(track,options={}){
+  if(window.clearRadio?.isActive())window.clearRadio.stop();
   if(!track||loading)return; if(!options.keepQueue)queueFromTrack(track);
   current=track;loading=true;setPlayIcon(false);releaseObjectUrl();audio.pause();audio.removeAttribute("src");audio.load();
   $("#player-title").textContent=track.title||"Unknown song";$("#player-artist").textContent=track.artist||"";
@@ -115,19 +116,19 @@ document.addEventListener("DOMContentLoaded", () => {
   companion.send({type:"broadcast",event:"player-state",payload}).catch(()=>{});
  }
  ensurePanels();installMediaActions();
- $("#player-play")?.addEventListener("click",()=>{if(loading)return;if(audio.paused){if(!audio.src&&current)play(current);else audio.play().catch(()=>{});}else audio.pause();});
+ $("#player-play")?.addEventListener("click",()=>{if(window.clearRadio?.isActive()){window.clearRadio.toggle();return;}if(loading)return;if(audio.paused){if(!audio.src&&current)play(current);else audio.play().catch(()=>{});}else audio.pause();});
  audio.addEventListener("play",()=>{setPlayIcon(true);updateMediaSession();broadcastState(true);});
  audio.addEventListener("pause",()=>{setPlayIcon(false);updateMediaSession();broadcastState(true);});
  audio.addEventListener("timeupdate",()=>{updateUI();updateMediaSession();});
  audio.addEventListener("loadedmetadata",()=>{updateUI();updateMediaSession();});
  audio.addEventListener("ended",next);
  audio.addEventListener("error",()=>{if(current&&!loading)$("#player-artist").textContent=current.artist+" · audio unavailable";setPlayIcon(false);});
- $("#seek-bar")?.addEventListener("input",e=>{if(durationNow())audio.currentTime=durationNow()*Number(e.target.value)/1000;});
- $("#volume-bar")?.addEventListener("input",e=>audio.volume=Number(e.target.value));
- $("#volume-toggle")?.addEventListener("click",()=>{audio.muted=!audio.muted;if($("#volume-toggle"))$("#volume-toggle").innerHTML=icon(audio.muted?"volume-x":"volume");});
+ $("#seek-bar")?.addEventListener("input",e=>{if(window.clearRadio?.isActive())return;if(durationNow())audio.currentTime=durationNow()*Number(e.target.value)/1000;});
+ $("#volume-bar")?.addEventListener("input",e=>{if(window.clearRadio?.isActive())window.clearRadio.setVolume(Number(e.target.value));else audio.volume=Number(e.target.value);});
+ let radioMuted=false;$("#volume-toggle")?.addEventListener("click",()=>{if(window.clearRadio?.isActive()){radioMuted=!radioMuted;window.clearRadio.setVolume(radioMuted?0:Number($("#volume-bar")?.value||.8));$("#volume-toggle").innerHTML=icon(radioMuted?"volume-x":"volume");return;}audio.muted=!audio.muted;if($("#volume-toggle"))$("#volume-toggle").innerHTML=icon(audio.muted?"volume-x":"volume");});
  $("#lyrics-toggle")?.addEventListener("click",()=>lyricsOpen());$("#lyrics-close")?.addEventListener("click",()=>lyricsOpen(false));
  $("#credits-toggle")?.addEventListener("click",()=>creditsOpen());$("#credits-close")?.addEventListener("click",()=>creditsOpen(false));
  $("#shuffle-toggle")?.addEventListener("click",toggleShuffle);$("#share-display-toggle")?.addEventListener("click",startCompanion);
- const controls=$(".player-controls");if(controls){const buttons=controls.querySelectorAll(".player-subtle");if(buttons[0]){buttons[0].addEventListener("click",previous);buttons[0].setAttribute("aria-label","Previous song");}if(buttons[1]){buttons[1].addEventListener("click",next);buttons[1].setAttribute("aria-label","Next song");}}
+ const controls=$(".player-controls");if(controls){const buttons=controls.querySelectorAll(".player-subtle");if(buttons[0]){buttons[0].addEventListener("click",()=>{if(!window.clearRadio?.isActive())previous();});buttons[0].setAttribute("aria-label","Previous song");}if(buttons[1]){buttons[1].addEventListener("click",()=>{if(!window.clearRadio?.isActive())next();});buttons[1].setAttribute("aria-label","Next song");}}
  window.clearPlayer={play,current:()=>current,currentTime:timeNow,next,previous,setQueue:(items)=>{queue=Array.isArray(items)?items.slice():[];queueIndex=-1;},toggleShuffle};
 });
