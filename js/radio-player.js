@@ -102,7 +102,7 @@
   cycleDuration=Math.max(1,cursor);
  }
  async function listen(nextStation,tracks,separators){
-  if(active)stopListening();ensurePanel();station=nextStation;active=true;playing=false;nowKey="";openPanel();renderPanel();
+  if(active)stopListening();document.querySelector("#audio-element")?.pause();ensurePanel();station=nextStation;active=true;playing=false;nowKey="";openPanel();renderPanel();
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)throw new Error("Live radio requires Web Audio support.");
   ctx=new Context();master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination);const resume=ctx.resume().catch(()=>{});
   try{
@@ -127,5 +127,5 @@
   station=null;timeline=[];cycleDuration=0;nowKey="";if($("#player-title"))$("#player-title").textContent="Choose something to play";if($("#player-artist"))$("#player-artist").textContent="—";
   if($("#mini-cover"))$("#mini-cover").textContent="♪";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';
  }
- window.clearRadio={listen,toggle,isActive:()=>active,isPlaying:()=>playing,setVolume:v=>{volume=Math.max(0,Math.min(1,Number(v)||0));if(master)master.gain.value=volume;}};
+ window.clearRadio={listen,toggle,stop:stopListening,isActive:()=>active,isPlaying:()=>playing,setVolume:v=>{volume=Math.max(0,Math.min(1,Number(v)||0));if(master)master.gain.value=volume;}};
 })();
