@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const fileBase = "https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
   const coverUrl = path => !path ? null : /^https?:\/\//i.test(path) ? path : clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const tracks = [];
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
     const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes, homeCreditsRes] = await Promise.all([
@@ -51,7 +52,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (songsBox) {
       const demos = new Map((demRes.data || []).map(d => [d.slug,d]));
       const releases = new Map((releaseRes.data || []).map(r => [r.id,r]));
-      const tracks = [];
       for (const s of songRes.data || []) {
         const artist = list.find(a => a.id === s.home_artist_id);
         if (!artist) continue;
