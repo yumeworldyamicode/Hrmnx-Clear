@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note"),
    clearSupabase.from("in_music_home_artists").select("id,artist_name")
   ]);
-  const failed=[homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].find(r=>r.error);if(failed)throw failed.error;
+  if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
   const verified=(verifiedRes.data||[]).find(a=>slugify(a.artist_name)===slug);
   if(!artist&&!verified&&!producerProfileRes.data&&!artistRes.data){$("#artist-name").textContent="Artist not found";$("#artist-bio").textContent="This artist page is not available.";return;}
