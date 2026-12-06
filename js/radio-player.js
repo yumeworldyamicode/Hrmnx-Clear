@@ -120,8 +120,8 @@
  }
  function toggle(){
   if(!active)return;
-  if(playing){playing=false;stopSources();$("#radio-panel-play").textContent="▶";$("#radio-panel-play").setAttribute("aria-label","Resume listening");$("#radio-panel-status").textContent="Paused on your device";}
-  else if(ctx){ctx.resume().then(()=>{playing=true;scheduleWindow();$("#radio-panel-play").textContent="Ⅱ";$("#radio-panel-play").setAttribute("aria-label","Pause listening");$("#radio-panel-status").textContent="Listening live";});}
+  if(playing){playing=false;stopSources();$("#radio-panel-play").textContent="▶";$("#radio-panel-play").setAttribute("aria-label","Resume listening");$("#radio-panel-status").textContent="Paused on your device";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';}
+  else if(ctx){ctx.resume().then(()=>{playing=true;scheduleWindow();$("#radio-panel-play").textContent="Ⅱ";$("#radio-panel-play").setAttribute("aria-label","Pause listening");$("#radio-panel-status").textContent="Listening live";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-pause"></use></svg>';});}
  }
  function stopListening(){
   if(timer)clearInterval(timer);timer=null;playing=false;active=false;stopSources();if(ctx){ctx.close().catch(()=>{});ctx=null;}if(panel)panel.classList.remove("open");document.body.classList.remove("radio-listening");
