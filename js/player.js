@@ -54,6 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
    const isDemo=/demo/i.test(current.releaseLabel||"");
    navigator.mediaSession.metadata=new MediaMetadata({title:(current.title||"Clear")+(isDemo?" (Demo)":""),artist:current.artist||"Hrmnx Entertainment",album:current.releaseLabel||"Clear",artwork});
    navigator.mediaSession.playbackState=audio.paused?"paused":"playing";
+   installMediaActions();
    if(durationNow()&&navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState({duration:durationNow(),playbackRate:audio.playbackRate,position:Math.min(timeNow(),durationNow())});
   }catch(e){console.debug("Media Session metadata unavailable",e);}
  }
@@ -61,6 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(!("mediaSession"in navigator))return;
   const actions={play:()=>audio.play().catch(()=>{}),pause:()=>audio.pause(),previoustrack:()=>previous(),nexttrack:()=>next(),seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime;}};
   for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn);}catch(_){}}
+  for(const name of ["seekbackward","seekforward"]){try{navigator.mediaSession.setActionHandler(name,null);}catch(_){}}
  }
  function togglePanel(panel,other,open){if(!panel)return;const next=open??!panel.classList.contains("open");panel.classList.toggle("open",next);if(next)other?.classList.remove("open");}
  function releaseObjectUrl(){if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}}
