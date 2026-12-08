@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
  }
  function activeLyric(time){const lines=normaliseLines(current);let index=-1;for(let i=0;i<lines.length;i++){if(lines[i].time<=time)index=i;else break;}return index;}
  function ensurePanels(){
-  if(!$("#credits-panel")){const panel=document.createElement("aside");panel.id="credits-panel";panel.className="lyrics-panel credits-panel";panel.setAttribute("aria-label","Song credits");panel.innerHTML='<div class="lyrics-panel-head"><strong>Credits</strong><button class="lyrics-close" id="credits-close" aria-label="Close credits">×</button></div><div class="lyrics-track" id="credits-track">Choose a song to view credits</div><div class="credits-content" id="credits-content"></div>';document.body.append(panel);}
+  if(!$("#credits-panel")){const panel=document.createElement("aside");panel.id="credits-panel";panel.className="lyrics-panel credits-panel";panel.setAttribute("aria-label","Song credits");panel.innerHTML='<div class="lyrics-panel-head"><strong>Credits</strong><button class="lyrics-close" id="credits-close" aria-label="Close credits"><svg aria-hidden="true"><use href="images/icons.svg#i-close"></use></svg></button></div><div class="lyrics-track" id="credits-track">Choose a song to view credits</div><div class="credits-content" id="credits-content"></div>';document.body.append(panel);}
   const right=$(".player-right");if(right&&!$("#credits-toggle")){const b=document.createElement("button");b.className="lyrics-toggle";b.id="credits-toggle";b.innerHTML=icon("lyrics")+' Credits';right.insertBefore(b,right.firstChild);}
   if(right&&!$("#shuffle-toggle")){const b=document.createElement("button");b.className="player-subtle shuffle-toggle";b.id="shuffle-toggle";b.setAttribute("aria-label","Shuffle");b.title="Shuffle";b.innerHTML=icon("shuffle");right.insertBefore(b,right.firstChild);}
   if(right&&!$("#share-display-toggle")){const b=document.createElement("button");b.className="player-subtle share-display-toggle";b.id="share-display-toggle";b.title="Show lyrics and credits on another device";b.setAttribute("aria-label","Share lyrics and credits to another device");b.innerHTML=icon("share");right.insertBefore(b,right.firstChild);}
@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
  }
  function installMediaActions(){
   if(!("mediaSession"in navigator))return;
-  const actions={play:()=>audio.play().catch(()=>{}),pause:()=>audio.pause(),previoustrack:()=>previous(),nexttrack:()=>next(),seekbackward:d=>audio.currentTime=Math.max(0,timeNow()-(d.seekOffset||10)),seekforward:d=>audio.currentTime=Math.min(durationNow(),timeNow()+(d.seekOffset||10)),seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime;}};
+  const actions={play:()=>audio.play().catch(()=>{}),pause:()=>audio.pause(),previoustrack:()=>previous(),nexttrack:()=>next(),seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime;}};
   for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn);}catch(_){}}
  }
  function togglePanel(panel,other,open){if(!panel)return;const next=open??!panel.classList.contains("open");panel.classList.toggle("open",next);if(next)other?.classList.remove("open");}
