@@ -75,6 +75,7 @@
    nowKey=key;const cover=item.track.cover||"";
    $("#radio-panel-cover").innerHTML=cover?'<img src="'+esc(cover)+'" alt="">':icon("music");
    $("#radio-panel-track-title").textContent=item.track.title;$("#radio-panel-track-artist").textContent=item.track.artist||station.name;
+   if("mediaSession" in navigator&&typeof MediaMetadata!=="undefined"){try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title+(item.type==="song"&&/demo/i.test(item.track.releaseLabel||"")?" (Demo)":""),artist:item.track.artist||station.name,album:station.name,artwork:item.track.cover?[{src:item.track.cover,sizes:"512x512"}]:[]});navigator.mediaSession.playbackState=playing?"playing":"paused";navigator.mediaSession.setActionHandler("play",()=>{if(!playing)toggle();});navigator.mediaSession.setActionHandler("pause",()=>{if(playing)toggle();});}catch(_){}}
    $("#radio-panel-track-kind").textContent=item.type==="separator"?"STATION IDENT":"NOW PLAYING · "+(item.track.releaseLabel||"MUSIC");
    const mini=$("#mini-cover");if(mini)mini.innerHTML=cover?'<img src="'+esc(cover)+'" alt="">':icon("music");
    if($("#player-title"))$("#player-title").textContent=item.track.title;
@@ -118,19 +119,19 @@
    if(!Number.isFinite(anchorMs))throw new Error("Nemawashi did not return a valid broadcast start time.");
    await resume;await ctx.resume();if(ctx.state!=="running")throw new Error("Your browser has paused audio. Tap Listen to station again to enable playback.");
    playing=true;renderCurrent();scheduleWindow();timer=setInterval(tick,700);
-   $("#radio-panel-play").innerHTML=icon("pause");$("#radio-panel-status").textContent="Listening live";
+   $("#radio-panel-play").innerHTML=icon("pause");$("#radio-panel-status").textContent="Listening live";if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
    const footerPlay=$("#player-play");if(footerPlay)footerPlay.innerHTML='<svg><use href="images/icons.svg#i-pause"></use></svg>';
   }catch(error){stopListening();throw error;}
  }
  function toggle(){
   if(!active)return;
-  if(playing){playing=false;stopSources();$("#radio-panel-play").innerHTML=icon("play");$("#radio-panel-play").setAttribute("aria-label","Resume listening");$("#radio-panel-status").textContent="Paused on your device";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';}
-  else if(ctx){ctx.resume().then(()=>{playing=true;scheduleWindow();$("#radio-panel-play").innerHTML=icon("pause");$("#radio-panel-play").setAttribute("aria-label","Pause listening");$("#radio-panel-status").textContent="Listening live";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-pause"></use></svg>';});}
+  if(playing){playing=false;stopSources();if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";$("#radio-panel-play").innerHTML=icon("play");$("#radio-panel-play").setAttribute("aria-label","Resume listening");$("#radio-panel-status").textContent="Paused on your device";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';}
+  else if(ctx){ctx.resume().then(()=>{playing=true;scheduleWindow();if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";$("#radio-panel-play").innerHTML=icon("pause");$("#radio-panel-play").setAttribute("aria-label","Pause listening");$("#radio-panel-status").textContent="Listening live";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-pause"></use></svg>';});}
  }
  function stopListening(){
   if(timer)clearInterval(timer);timer=null;playing=false;active=false;stopSources();if(ctx){ctx.close().catch(()=>{});ctx=null;}if(panel)panel.classList.remove("open");document.body.classList.remove("radio-listening");
-  station=null;timeline=[];cycleDuration=0;nowKey="";if($("#player-title"))$("#player-title").textContent="Choose something to play";if($("#player-artist"))$("#player-artist").textContent="—";
-  if($("#mini-cover"))$("#mini-cover").textContent="♪";const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';
+  station=null;timeline=[];cycleDuration=0;nowKey="";if("mediaSession" in navigator){try{navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;navigator.mediaSession.setActionHandler("play",null);navigator.mediaSession.setActionHandler("pause",null);}catch(_){}}if($("#player-title"))$("#player-title").textContent="Choose something to play";if($("#player-artist"))$("#player-artist").textContent="—";
+  if($("#mini-cover"))$("#mini-cover").innerHTML=icon("music");const b=$("#player-play");if(b)b.innerHTML='<svg><use href="images/icons.svg#i-play"></use></svg>';
  }
  window.clearRadio={listen,toggle,stop:stopListening,isActive:()=>active,isPlaying:()=>playing,setVolume:v=>{volume=Math.max(0,Math.min(1,Number(v)||0));if(master)master.gain.value=volume;}};
 })();
