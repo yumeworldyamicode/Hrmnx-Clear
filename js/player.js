@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
  function updateMediaSession(){
   if(!("mediaSession"in navigator)||!current)return;
   try{
-   const artwork=current.cover&&/^(https?:|blob:)/i.test(current.cover)?[{src:current.cover,sizes:"512x512",type:"image/jpeg"}]:[];
+   const artwork=current.cover&&/^(https?:|blob:)/i.test(current.cover)?[{src:current.cover,sizes:"512x512"}]:[];
    const isDemo=/demo/i.test(current.releaseLabel||"");
    navigator.mediaSession.metadata=new MediaMetadata({title:(current.title||"Clear")+(isDemo?" (Demo)":""),artist:current.artist||"Hrmnx Entertainment",album:current.releaseLabel||"Clear",artwork});
    navigator.mediaSession.playbackState=audio.paused?"paused":"playing";
