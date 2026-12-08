@@ -115,17 +115,17 @@
         const audioName = manifest?.assets?.audio;
         if (audioName) {
           const file = zip.file("audio/" + audioName) || zip.file(audioName);
-          if (file) return decodeAudio(await file.async("blob"), audioName);
+          if (file) { const decoded = await decodeAudio(await file.async("blob"), audioName); packageCache.delete(track.packagePath); return decoded; }
         }
         const entries = Object.values(zip.files).filter(file => !file.dir);
         const audioFile = entries.find(file => /\.(prodem|wav|mp3|m4a|ogg|aac|flac)$/i.test(file.name));
-        if (audioFile) return decodeAudio(await audioFile.async("blob"), audioFile.name);
+        if (audioFile) { const decoded = await decodeAudio(await audioFile.async("blob"), audioFile.name); packageCache.delete(track.packagePath); return decoded; }
         if (!manifest && /\.(prodem|wav|mp3|m4a|ogg)$/i.test(track.packagePath)) return decodeAudio(blob, track.packagePath);
         throw new Error("No playable audio asset was found inside this DEM package.");
       })());
     }
     try { return await audioCache.get(track.packagePath); }
-    catch (error) { audioCache.delete(track.packagePath); throw error; }
+    catch (error) { audioCache.delete(track.packagePath); packageCache.delete(track.packagePath); throw error; }
   }
 
   window.clearDemAudio = { load, inspect };
