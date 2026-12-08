@@ -111,9 +111,12 @@
   keepAlive=ctx.createOscillator();const silentGain=ctx.createGain();silentGain.gain.value=0;keepAlive.connect(silentGain);silentGain.connect(ctx.destination);keepAlive.start();
   const resume=ctx.resume().catch(()=>{});
   try{
-   const loaded=await Promise.all(tracks.map(async track=>{try{track.buffer=await window.clearDemAudio.load(track);return track;}catch(error){console.warn("Radio track unavailable:",track.title,error);return null;}}));
-   const sepLoaded=await Promise.all(separators.map(async sep=>{try{sep.buffer=await decodeSeparator(sep);return sep;}catch(error){console.warn("Radio separator unavailable:",sep.title,error);return null;}}));
-   buildTimeline(loaded.filter(Boolean),sepLoaded.filter(Boolean));
+   $("#radio-panel-status").textContent="Preparing station audio";
+   const loaded=[];
+   for(const track of tracks){try{track.buffer=await window.clearDemAudio.load(track);loaded.push(track);}catch(error){console.warn("Radio track unavailable:",track.title,error);}}
+   const sepLoaded=[];
+   for(const separator of separators){try{separator.buffer=await decodeSeparator(separator);sepLoaded.push(separator);}catch(error){console.warn("Radio separator unavailable:",separator.title,error);}}
+   buildTimeline(loaded,sepLoaded);
    const {data,error}=await window.clearSupabase.rpc("start_nemawashi_radio_broadcast",{p_station_id:station.id});if(error)throw error;
    const raw=Array.isArray(data)?data[0]:data;anchorMs=new Date(typeof raw==="string"?raw:(raw?.started_at||raw?.start_nemawashi_radio_broadcast||raw)).getTime();
    if(!Number.isFinite(anchorMs))throw new Error("Nemawashi did not return a valid broadcast start time.");
