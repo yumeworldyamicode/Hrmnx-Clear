@@ -5,7 +5,7 @@
  const esc=v=>String(v??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const fmt=n=>{n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
  const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><use href="images/icons.svg#i-'+name+'"></use></svg>';
- let active=false,playing=false,station=null,timeline=[],cycleDuration=0,anchorMs=0,ctx=null,master=null,timer=null,scheduled=new Map(),panel=null,volume=.8,nowKey="";
+ let active=false,playing=false,station=null,timeline=[],cycleDuration=0,anchorMs=0,ctx=null,master=null,timer=null,scheduled=new Map(),panel=null,volume=.8,nowKey="",keepAlive=null;
  function ensurePanel(){
   if(panel)return;
   panel=document.createElement("aside");panel.id="radio-listening-panel";panel.className="radio-listening-panel";panel.setAttribute("aria-label","Live radio station");
@@ -61,7 +61,7 @@
   if(!playing||!ctx||!cycleDuration)return;const e=elapsed(),cycle=Math.floor(e/cycleDuration);
   for(let c=cycle-1;c<=cycle+2;c++)for(let i=0;i<timeline.length;i++)scheduleOne(occurrence(c,i),e);
  }
- function stopSources(){for(const node of scheduled.values()){try{node.source.onended=null;node.source.stop();node.source.disconnect();node.gain.disconnect();}catch(_){}}scheduled.clear();}
+ function stopSources(){if(keepAlive){try{keepAlive.stop();keepAlive.disconnect();}catch(_){}keepAlive=null;}for(const node of scheduled.values()){try{node.source.onended=null;node.source.stop();node.source.disconnect();node.gain.disconnect();}catch(_){}}scheduled.clear();}
  function renderPanel(){
   $("#radio-panel-banner").style.backgroundImage=station.banner_url?"url('"+String(station.banner_url).replace(/['\\]/g,"")+"')":"linear-gradient(120deg,#333,#121212)";
   $("#radio-panel-genre").textContent=(station.genre||"MIXED")+" · NEMAWASHI RADIO";$("#radio-panel-name").textContent=station.name;
@@ -108,7 +108,7 @@
   if(active)stopListening();document.querySelector("#audio-element")?.pause();ensurePanel();station=nextStation;active=true;playing=false;nowKey="";const addButton=$("#player-add-to-playlist");if(addButton)addButton.style.display="none";openPanel();renderPanel();
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)throw new Error("Live radio requires Web Audio support.");
   ctx=new Context();master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination);
-  const unlock=ctx.createBufferSource();unlock.buffer=ctx.createBuffer(1,1,ctx.sampleRate);const silentGain=ctx.createGain();silentGain.gain.value=0;unlock.connect(silentGain);silentGain.connect(ctx.destination);unlock.start(0);unlock.stop(ctx.currentTime+.01);
+  keepAlive=ctx.createOscillator();const silentGain=ctx.createGain();silentGain.gain.value=0;keepAlive.connect(silentGain);silentGain.connect(ctx.destination);keepAlive.start();
   const resume=ctx.resume().catch(()=>{});
   try{
    const loaded=await Promise.all(tracks.map(async track=>{try{track.buffer=await window.clearDemAudio.load(track);return track;}catch(error){console.warn("Radio track unavailable:",track.title,error);return null;}}));
@@ -118,7 +118,7 @@
    const raw=Array.isArray(data)?data[0]:data;anchorMs=new Date(typeof raw==="string"?raw:(raw?.started_at||raw?.start_nemawashi_radio_broadcast||raw)).getTime();
    if(!Number.isFinite(anchorMs))throw new Error("Nemawashi did not return a valid broadcast start time.");
    await resume;await ctx.resume();if(ctx.state!=="running")throw new Error("Your browser has paused audio. Tap Listen to station again to enable playback.");
-   playing=true;renderCurrent();scheduleWindow();timer=setInterval(tick,700);
+   playing=true;renderCurrent();scheduleWindow();if(keepAlive){try{keepAlive.stop();keepAlive.disconnect();}catch(_){}keepAlive=null;}timer=setInterval(tick,700);
    $("#radio-panel-play").innerHTML=icon("pause");$("#radio-panel-status").textContent="Listening live";if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";
    const footerPlay=$("#player-play");if(footerPlay)footerPlay.innerHTML='<svg><use href="images/icons.svg#i-pause"></use></svg>';
   }catch(error){stopListening();throw error;}
