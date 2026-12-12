@@ -49,10 +49,10 @@ document.addEventListener("DOMContentLoaded",async()=>{
    releaseList.innerHTML="";
    artistReleases.forEach(r=>{
     const card=document.createElement("article");card.className="release-card";
-    const link=document.createElement("a");link.className="release-card-cover";link.href="browse.html?type="+encodeURIComponent(String(r.release_type||"albums").toLowerCase()+"s");
+    const link=document.createElement("a");link.className="release-card-cover";link.href="detail.html?kind=release&id="+encodeURIComponent(r.id);
     if(r.cover_url){const image=document.createElement("img");image.src=r.cover_url;image.alt="";link.append(image);}else{link.innerHTML='<svg><use href="images/icons.svg#i-music"></use></svg>';}
     const info=document.createElement("div");info.className="release-card-info";
-    const name=document.createElement("strong");name.textContent=r.title;
+    const name=document.createElement("strong");const titleLink=document.createElement("a");titleLink.href="detail.html?kind=release&id="+encodeURIComponent(r.id);titleLink.textContent=r.title;titleLink.style.color="inherit";titleLink.style.textDecoration="none";name.append(titleLink);
     const kind=document.createElement("span");kind.textContent=r.release_type||"Release";
     info.append(name,kind);card.append(link,info);releaseList.append(card);
    });
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const list=$("#artist-songs");
   if(!tracks.length)list.innerHTML='<div class="catalogue-empty">There are no demos published here yet.</div>';
   else{
-   list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong>'+esc(s.title)+'</strong><span>'+esc(displayName)+'</span>'+(s.contributions?.length?'<small>Credits: '+esc(s.contributions.map(c=>typeof c==="string"?c:(c.name||c.artist_name||c.username||"Contributor")).join(", "))+'</small>':"")+'</div><span class="song-album">'+esc(s.releaseLabel)+'</span><span></span></div>').join("");
+   list.innerHTML=tracks.map((s,i)=>'<div class="song-row"><span class="song-number">'+(i+1)+'</span><button class="song-play" data-song="'+i+'" aria-label="Play '+esc(s.title)+'"><svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg></button><div class="song-cover">'+(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>')+'</div><div class="song-title"><strong><a href="detail.html?kind='+(s.demSlug?"demo":"song")+'&'+(s.demSlug?'slug='+encodeURIComponent(s.demSlug):'id='+encodeURIComponent(s.id))+'">'+esc(s.title)+'</a></strong><span>'+esc(displayName)+'</span>'+(s.contributions?.length?'<small>Credits: '+esc(s.contributions.map(c=>typeof c==="string"?c:(c.name||c.artist_name||c.username||"Contributor")).join(", "))+'</small>':"")+'</div><span class="song-album">'+esc(s.releaseLabel)+'</span><span></span></div>').join("");
    list.querySelectorAll(".song-cover img").forEach((img,index)=>img.addEventListener("error",async()=>{const track=tracks[index],assets=track?.packagePath?await window.clearDemAudio?.inspect(track).catch(()=>null):null;if(assets?.cover){track.cover=assets.cover;img.src=assets.cover;}else img.parentElement.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';},{once:true}));
    list.querySelectorAll("[data-song]").forEach(b=>b.addEventListener("click",()=>window.clearPlayer?.play(tracks[Number(b.dataset.song)])));
    list.querySelectorAll(".song-row").forEach((row,index)=>{const slot=row.lastElementChild,button=document.createElement("button");button.className="song-add";button.type="button";button.setAttribute("aria-label","Add to playlist");button.innerHTML='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';button.addEventListener("click",()=>window.clearPlaylists?.choose(tracks[index]));slot.replaceWith(button);});
