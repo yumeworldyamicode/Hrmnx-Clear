@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /auth.html
+Disallow: /account/
+Disallow: /profile/
+Disallow: /settings/
+
+Sitemap: https://clear.hrmnx.site/sitemap.xml
