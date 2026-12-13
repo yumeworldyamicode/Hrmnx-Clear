@@ -9,16 +9,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
     const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes, homeCreditsRes, ocoReleaseRes] = await Promise.all([
-      clearSupabase.from("in_music_home_artists").select("id,artist_name,slug,description,avatar_url,artist_type,is_active").eq("is_active",true).order("artist_name"),
+      clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,is_active:in_home_is_active").eq("is_in_home_artist",true).eq("in_home_is_active",true).order("artist_name"),
       clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
       clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
-      clearSupabase.from("in_music_home_songs").select("id,title,home_artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false}),
+      clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false}),
       clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path,contributions").eq("is_public",true).eq("visibility","public"),
       clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
-      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,home_artist_id"),
+      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,artist_id"),
       clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer"),
       clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio"),
-      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,home_artist_id,credit_role,credit_note"),
+      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
       clearSupabase.from("oco_releases").select("id,cover_path,release_type").eq("status","distributed")
     ]);
     if(homeRes.error)throw homeRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes,ocoReleaseRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
@@ -55,13 +55,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       const releases = new Map((releaseRes.data || []).map(r => [r.id,r]));
       const ocoReleases = new Map((ocoReleaseRes.data || []).map(r => [r.id,r]));
       for (const s of songRes.data || []) {
-        const artist = list.find(a => a.id === s.home_artist_id);
+        const artist = list.find(a => a.id === s.artist_id);
         if (!artist) continue;
         const dem = s.dem_slug ? demos.get(s.dem_slug) : null;
         const release = s.release_id ? releases.get(s.release_id) : null;
         const ocoRelease = s.oco_release_id ? ocoReleases.get(s.oco_release_id) : null;
         const trackSlug = slugify(s.title);
-        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,ocoTrackId:s.oco_track_id||null,lyricsSource:s.oco_track_id?"oco":null,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,demSlug:dem?.slug || null,cover:coverUrl(dem?.cover_path) || coverUrl(release?.cover_url) || coverUrl(ocoRelease?.cover_path) || (dem ? null : (ocoRelease ? null : fileBase+artist.slug+"-"+trackSlug+".jpg")),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(homeCreditsRes.data||[]).filter(c=>c.dem_slug===dem?.slug).map(c=>({name:(homeRes.data||[]).find(a=>a.id===c.home_artist_id)?.artist_name||"In-Home Artist",role:c.credit_role,note:c.credit_note}))],releaseLabel:dem ? "Demo" : (ocoRelease ? (({single:"Single",ep:"EP",album:"Album"})[ocoRelease.release_type]||"Release") : (release?.release_type || "Release"))});
+        tracks.push({id:s.id,title:s.title,artist:artist.name,artistSlug:artist.slug,ocoTrackId:s.oco_track_id||null,lyricsSource:s.oco_track_id?"oco":null,lyrics:lines(s.synced_lyrics),packagePath:dem?.package_path || null,demSlug:dem?.slug || null,cover:coverUrl(dem?.cover_path) || coverUrl(release?.cover_url) || coverUrl(ocoRelease?.cover_path) || (dem ? null : (ocoRelease ? null : fileBase+artist.slug+"-"+trackSlug+".jpg")),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(homeCreditsRes.data||[]).filter(c=>c.dem_slug===dem?.slug).map(c=>({name:(homeRes.data||[]).find(a=>a.id===c.artist_id)?.artist_name||"In-Home Artist",role:c.credit_role,note:c.credit_note}))],releaseLabel:dem ? "Demo" : (ocoRelease ? (({single:"Single",ep:"EP",album:"Album"})[ocoRelease.release_type]||"Release") : (release?.release_type || "Release"))});
       }
       for (const d of demRes.data || []) {
         const artist = list.find(a => a.name.toLowerCase() === String(d.artist || "").toLowerCase());
