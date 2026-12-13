@@ -5,18 +5,19 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const coverUrl=path=>!path?null:/^https?:\/\//i.test(path)?path:clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
  if(!slug){$("#artist-name").textContent="Artist not found";return;}
  try{
-  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes]=await Promise.all([
+  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes,ocoReleasesRes]=await Promise.all([
    clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type").eq("is_in_home_artist",true).eq("in_home_is_active",true).eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),
    clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
-   clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at").order("created_at",{ascending:false}),
+   clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false}),
    clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path,contributions").eq("is_public",true).eq("visibility","public"),
    clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio").eq("artist_slug",slug).maybeSingle(),
    clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,artist_id"),
    clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("username",slug).eq("profile_type","producer").maybeSingle(),
    clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio").eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
-   clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true)
+   clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true),
+   clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed")
   ]);
   if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
@@ -33,9 +34,9 @@ document.addEventListener("DOMContentLoaded",async()=>{
   if(avatar)portrait.innerHTML='<img src="'+esc(avatar)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();
   const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),releases=new Map((releasesRes.data||[]).map(r=>[r.id,r])),creditArtists=new Map((allHomeArtistsRes.data||[]).map(x=>[x.id,x.artist_name])),creditsByDem=new Map();(homeCreditsRes.data||[]).forEach(c=>{const arr=creditsByDem.get(c.dem_slug)||[];arr.push({name:creditArtists.get(c.artist_id)||"In-Home Artist",role:c.credit_role,note:c.credit_note});creditsByDem.set(c.dem_slug,arr);});const tracks=[];
   for(const s of songsRes.data||[]){
-   if(!artist.id||s.artist_id!==artist.id||!s.dem_slug)continue;
+   if(!artist.id||s.artist_id!==artist.id)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,trackSlug=slugify(s.title);
-   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:(s.synced_lyrics?.rules||s.synced_lyrics?.lines||s.synced_lyrics?.synced_lyrics||[]),packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||coverUrl(release?.cover_url)||(dem?null:fileBase+slug+"-"+trackSlug+".jpg"),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(creditsByDem.get(dem?.slug)||[])],releaseLabel:dem?"Demo":(release?.release_type||"Release")});
+   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,ocoTrackId:s.oco_track_id||null,lyricsSource:s.oco_track_id?"oco":null,ocoReleaseId:s.oco_release_id||null,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:(s.synced_lyrics?.rules||s.synced_lyrics?.lines||s.synced_lyrics?.synced_lyrics||[]),packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||coverUrl(release?.cover_url)||coverUrl(ocoRelease?.cover_path)||(dem||ocoRelease?null:fileBase+slug+"-"+trackSlug+".jpg"),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(creditsByDem.get(dem?.slug)||[])],releaseLabel:dem?"Demo":(ocoRelease?(({single:"Single",ep:"EP",album:"Album"})[ocoRelease.release_type]||"Release"):release?.release_type||"Release")});
   }
   for(const d of demRes.data||[]){
    if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
@@ -44,15 +45,15 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   window.clearQueue=tracks;window.clearPlayer?.setQueue(tracks);
   const releaseList=$("#artist-releases");
-  const artistReleases=(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id);
+  const artistReleases=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)}))];
   if(releaseList){
    releaseList.innerHTML="";
    artistReleases.forEach(r=>{
     const card=document.createElement("article");card.className="release-card";
-    const link=document.createElement("a");link.className="release-card-cover";link.href="detail.html?kind=release&id="+encodeURIComponent(r.id);
-    if(r.cover_url){const image=document.createElement("img");image.src=r.cover_url;image.alt="";link.append(image);}else{link.innerHTML='<svg><use href="images/icons.svg#i-music"></use></svg>';}
+    const link=document.createElement("a");link.className="release-card-cover";link.href="detail.html?kind="+r.kind+"&id="+encodeURIComponent(r.id);
+    if(r.cover){const image=document.createElement("img");image.src=r.cover;image.alt="";link.append(image);}else{link.innerHTML='<svg><use href="images/icons.svg#i-music"></use></svg>';}
     const info=document.createElement("div");info.className="release-card-info";
-    const name=document.createElement("strong");const titleLink=document.createElement("a");titleLink.href="detail.html?kind=release&id="+encodeURIComponent(r.id);titleLink.textContent=r.title;titleLink.style.color="inherit";titleLink.style.textDecoration="none";name.append(titleLink);
+    const name=document.createElement("strong");const titleLink=document.createElement("a");titleLink.href="detail.html?kind="+r.kind+"&id="+encodeURIComponent(r.id);titleLink.textContent=r.title;titleLink.style.color="inherit";titleLink.style.textDecoration="none";name.append(titleLink);
     const kind=document.createElement("span");kind.textContent=r.release_type||"Release";
     info.append(name,kind);card.append(link,info);releaseList.append(card);
    });
