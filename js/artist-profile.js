@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   clearSupabase.from("clear_artist_profiles").select("*").eq("artist_slug",slug).maybeSingle(),
   clearSupabase.from("profiles").select("username,profile_type").eq("id",user.id).maybeSingle(),
   clearSupabase.from("artists").select("slug").eq("slug",slug).maybeSingle(),
-  clearSupabase.from("in_music_home_artists").select("slug").eq("slug",slug).maybeSingle()
+  clearSupabase.from("artists").select("slug").eq("slug",slug).eq("is_in_home_artist",true).maybeSingle()
  ]);
  const isVerified=(verified.data||[]).some(a=>String(a.artist_name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
  let isAssigned=false;
