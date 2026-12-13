@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("indesign_dems").select("slug,title,artist,package_path,cover_path,contributions,is_public,visibility").eq("is_public",true).eq("visibility","public"),
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
    clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true),
-   clearSupabase.from("oco_releases").select("id,cover_path,release_type,title,release_date,description").eq("status","distributed")
+   clearSupabase.from("oco_releases").select("id,artist_id,cover_path,release_type,title,release_date,description").eq("status","distributed")
   ]);
   if(artistsRes.error)throw artistsRes.error;if(songsRes.error)throw songsRes.error;if(releasesRes.error)throw releasesRes.error;
   const artists=artistsRes.data||[],byId=new Map(artists.map(a=>[a.id,a])),bySlug=new Map(artists.map(a=>[a.slug,a])),releases=releasesRes.data||[],releaseById=new Map(releases.map(r=>[String(r.id),r])),demos=demosRes.data||[],demBySlug=new Map(demos.map(d=>[d.slug,d])),ocoReleaseById=new Map((ocoReleasesRes.data||[]).map(r=>[String(r.id),r]));
