@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050505">
+<title>Add to playlist | Clear</title>
+<link rel="icon" href="images/clear.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=bd16b43">
+<style>
+body{min-height:100vh;background:#050505;color:#fff;font-family:"DM Sans",sans-serif}
+.add-shell{width:min(620px,calc(100% - 36px));margin:0 auto;padding:52px 0 90px}
+.add-brand{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 22px Manrope,sans-serif;letter-spacing:-.06em}
+.add-brand img{width:26px;height:26px}
+.add-card{margin-top:42px;padding:clamp(22px,5vw,38px);border:1px solid #292929;border-radius:18px;background:#0d0d0d}
+.add-kicker{color:#999;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+h1{margin:12px 0 8px;font:700 clamp(32px,6vw,46px)/1.05 Manrope,sans-serif;letter-spacing:-.06em}
+.add-intro{margin:0 0 26px;color:#aaa;font-size:13px;line-height:1.7}
+.track-preview{display:flex;align-items:center;gap:15px;padding:14px 0 22px;border-bottom:1px solid #292929;margin-bottom:22px}
+.track-art{width:76px;height:76px;flex:0 0 76px;object-fit:cover;background:#202020;border-radius:7px}
+.track-meta{min-width:0;display:grid;gap:5px}
+.track-meta strong{font-size:16px;overflow-wrap:anywhere}
+.track-meta span{font-size:12px;color:#999}
+label{display:block;margin:18px 0 8px;color:#bbb;font-size:12px}
+select,input{width:100%;min-height:46px;padding:11px 13px;border:1px solid #383838;border-radius:9px;background:#111;color:#fff;font:13px "DM Sans",sans-serif;outline:none}
+select:focus,input:focus{border-color:#aaa}
+.add-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.add-actions button,.add-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #fff;border-radius:24px;background:#fff;color:#080808;font:600 12px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.add-actions a{background:transparent;color:#fff;border-color:#444}
+.add-status{min-height:20px;margin-top:18px;color:#aaa;font-size:12px;line-height:1.6}
+@media(max-width:480px){.add-shell{padding-top:30px}.add-card{margin-top:28px}.track-art{width:62px;height:62px;flex-basis:62px}}
+</style>
+</head>
+<body>
+<main class="add-shell">
+<a class="add-brand" href="index.html"><img src="images/clear.svg" alt="">clear</a>
+<section class="add-card">
+<div class="add-kicker">Clear library</div>
+<h1>Add this song</h1>
+<p class="add-intro">Choose one of your playlists to save this song to your Clear library.</p>
+<div class="track-preview">
+<img class="track-art" id="track-cover" alt="" hidden>
+<div class="track-meta"><strong id="track-title">Loading song…</strong><span id="track-artist"></span><span id="track-album"></span></div>
+</div>
+<form id="add-form">
+<label for="playlist-select">Add to an existing playlist</label>
+<select id="playlist-select"><option value="">Choose a playlist</option></select>
+<label for="new-playlist">Or create a new playlist</label>
+<input id="new-playlist" maxlength="60" placeholder="New playlist name">
+<div class="add-actions">
+<button type="submit">Add to playlist</button>
+<a href="index.html">Back to Clear</a>
+</div>
+<p class="add-status" id="add-status" role="status" aria-live="polite"></p>
+</form>
+</section>
+</main>
+<script>
+(() => {
+ "use strict";
+ const $=s=>document.querySelector(s);
+ const params=new URLSearchParams(location.search);
+ let track=null,playlists=[];
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ try{track=JSON.parse(params.get("track")||"null");}catch(_){track=null;}
+ try{playlists=JSON.parse(localStorage.getItem("clear-playlists")||"[]");if(!Array.isArray(playlists))playlists=[];}catch(_){playlists=[];}
+ function render(){
+  if(!track||!track.title||(!track.audioUrl&&!track.packagePath)){
+   $("#track-title").textContent="Song information unavailable";
+   $("#add-status").textContent="Return to think2wink and try the Add to Clear playlist action again.";
+   $("#add-form").hidden=true;return;
+  }
+  $("#track-title").textContent=track.title;
+  $("#track-artist").textContent=track.artist||"Hrmnx Entertainment";
+  $("#track-album").textContent=track.album||"";
+  if(track.cover){$("#track-cover").src=track.cover;$("#track-cover").hidden=false;}
+  $("#playlist-select").innerHTML='<option value="">Choose a playlist</option>'+playlists.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
+ }
+ $("#add-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  if(!track)return;
+  const newName=$("#new-playlist").value.trim();
+  const selected=$("#playlist-select").value;
+  if(!selected&&!newName){$("#add-status").textContent="Choose a playlist or enter a new playlist name.";return;}
+  let playlist=playlists.find(p=>p.id===selected);
+  if(!playlist){
+   playlist={id:crypto.randomUUID(),name:newName,description:"",cover:null,songs:[]};
+   playlists.unshift(playlist);
+  }
+  playlist.songs=Array.isArray(playlist.songs)?playlist.songs:[];
+  const duplicate=playlist.songs.some(song=>String(song.id)===String(track.id)||song.title===track.title&&song.artist===track.artist);
+  if(!duplicate)playlist.songs.push({...track,lyrics:Array.isArray(track.lyrics)?track.lyrics:[]});
+  localStorage.setItem("clear-playlists",JSON.stringify(playlists));
+  $("#add-status").textContent=duplicate?"This song is already in that playlist.":"Added to “"+playlist.name+"”.";
+  $("#new-playlist").value="";
+ });
+ render();
+})();
+</script>
+</body>
+</html>
