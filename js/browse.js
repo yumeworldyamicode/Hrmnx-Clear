@@ -11,9 +11,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("in_music_home_releases").select("id,title,artist_id,release_type,release_date,cover_url,description").order("release_date",{ascending:false}),
    clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,oco_track_id,oco_release_id"),
    clearSupabase.from("indesign_dems").select("slug,title,artist,package_path,cover_path").eq("is_public",true).eq("visibility","public"),
-   clearSupabase.from("in_music_public_profiles").select("user_id,display_name,avatar_url,bio"),\n   clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed")
+   clearSupabase.from("in_music_public_profiles").select("user_id,display_name,avatar_url,bio"),
+   clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed")
   ]);
-  const artists=new Map();\n  const ocoReleaseMap=new Map((ocoReleases.data||[]).map(r=>[String(r.id),r]));
+  const artists=new Map();
+  const ocoReleaseMap=new Map((ocoReleases.data||[]).map(r=>[String(r.id),r]));
   (home.data||[]).forEach(a=>artists.set(a.id,{id:a.id,name:a.artist_name,slug:a.slug}));
   (artistRows.data||[]).forEach(a=>{if(![...artists.values()].some(x=>x.slug===a.slug))artists.set(a.id,{id:a.id,name:a.name,slug:a.slug});});
   const byName=new Map([...artists.values()].map(a=>[a.name.toLowerCase(),a]));
