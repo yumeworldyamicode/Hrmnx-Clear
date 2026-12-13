@@ -23,11 +23,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if(right&&!$("#shuffle-toggle")){const b=document.createElement("button");b.className="player-subtle shuffle-toggle";b.id="shuffle-toggle";b.setAttribute("aria-label","Shuffle");b.title="Shuffle";b.innerHTML=icon("shuffle");right.insertBefore(b,right.firstChild);}
   if(right&&!$("#share-display-toggle")){const b=document.createElement("button");b.className="player-subtle share-display-toggle";b.id="share-display-toggle";b.title="Show lyrics and credits on another device";b.setAttribute("aria-label","Share lyrics and credits to another device");b.innerHTML=icon("share");right.insertBefore(b,right.firstChild);}
   const nowPlaying=$(".now-playing");if(nowPlaying&&!$("#player-add-to-playlist")){const add=document.createElement("button");add.className="player-add-to-playlist";add.id="player-add-to-playlist";add.type="button";add.setAttribute("aria-label","Add song to playlist");add.title="Add to playlist";add.innerHTML=icon("plus");add.style.display="none";const like=$(".player-like");if(like)like.insertAdjacentElement("afterend",add);else nowPlaying.append(add);}
-  if(!$("#shuffle-style")){const style=document.createElement("style");style.id="shuffle-style";style.textContent='.shuffle-toggle.active{color:#fff!important;background:#282828;border-radius:20px}.credits-panel .credits-content{padding:18px 22px;display:grid;gap:12px}.credit-row{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #252525;padding:8px 0}.credit-row strong{font-size:12px}.credit-row span{font-size:10px;color:#999}.player-right .lyrics-toggle{white-space:nowrap}.lyrics-panel{z-index:11}.credits-panel{z-index:11}.player-add-to-playlist{width:30px;height:30px;flex-shrink:0;border:1px solid #3a3a3a;border-radius:50%;background:#151515;color:#ddd;display:grid;place-items:center}.player-add-to-playlist svg{width:17px;height:17px}.player-add-to-playlist:hover{background:#eee;color:#080808}';document.head.append(style);}
+  if(!$("#shuffle-style")){const style=document.createElement("style");style.id="shuffle-style";style.textContent='.shuffle-toggle.active{color:#fff!important;background:#282828;border-radius:20px}.credits-panel .credits-content{padding:18px 22px;display:grid;gap:12px}.lyrics-source{margin:26px 0 10px;padding-top:14px;border-top:1px solid #252525;color:#888;font-size:10px;letter-spacing:.03em;text-align:center}.credit-row{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #252525;padding:8px 0}.credit-row strong{font-size:12px}.credit-row span{font-size:10px;color:#999}.player-right .lyrics-toggle{white-space:nowrap}.lyrics-panel{z-index:11}.credits-panel{z-index:11}.player-add-to-playlist{width:30px;height:30px;flex-shrink:0;border:1px solid #3a3a3a;border-radius:50%;background:#151515;color:#ddd;display:grid;place-items:center}.player-add-to-playlist svg{width:17px;height:17px}.player-add-to-playlist:hover{background:#eee;color:#080808}';document.head.append(style);}
  }
  function renderLyrics(){
   if(!lyricsLines)return;const lines=normaliseLines(current);$("#lyrics-track").textContent=current?current.title+" · "+current.artist:"Choose a song to view lyrics";
-  lyricsLines.innerHTML=lines.length?lines.map((l,i)=>'<div class="lyric-line" data-lyric="'+i+'">'+esc(l.text)+(l.romanized?'<small>'+esc(l.romanized)+'</small>':"")+'</div>').join(""):'<p class="lyrics-empty">There are no synced lyrics available for this song yet.</p>';
+  lyricsLines.innerHTML=(lines.length?lines.map((l,i)=>'<div class="lyric-line" data-lyric="'+i+'">'+esc(l.text)+(l.romanized?'<small>'+esc(l.romanized)+'</small>':"")+'</div>').join(""):'<p class="lyrics-empty">There are no synced lyrics available for this song yet.</p>')+(current?.lyricsSource==="oco"?'<div class="lyrics-source">Lyrics provided by OCO</div>':"");
   if(lyricsToggle)lyricsToggle.disabled=!lines.length;activeLyricIndex=-1;updateLyrics();
  }
  function renderCredits(){
@@ -75,6 +75,11 @@ document.addEventListener("DOMContentLoaded", () => {
  }
  async function resolveAudio(track){
   if(track.packagePath){const buffer=await window.clearDemAudio.load(track);return URL.createObjectURL(audioBufferToWav(buffer));}
+  if(track.ocoTrackId){
+   const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-stream-url",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({track_id:track.ocoTrackId})});
+   if(!response.ok)throw new Error("This OCO master is not currently available in Clear.");
+   const payload=await response.json();if(!payload.url)throw new Error("OCO did not return an audio stream.");return payload.url;
+  }
   return track.audio||track.audioUrl||null;
  }
  function queueFromTrack(track){
