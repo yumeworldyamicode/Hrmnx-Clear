@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
  }
  async function resolveAudio(track){
   if(track.packagePath){const buffer=await window.clearDemAudio.load(track);return URL.createObjectURL(audioBufferToWav(buffer));}
-  return track.audio||null;
+  return track.audio||track.audioUrl||null;
  }
  function queueFromTrack(track){
   const source=Array.isArray(window.clearQueue)&&window.clearQueue.length?window.clearQueue:(Array.isArray(window.clearTracks)?window.clearTracks:[]);
