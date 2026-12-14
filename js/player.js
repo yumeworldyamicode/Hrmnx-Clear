@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(track.ocoTrackId){
    const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-stream-url",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({track_id:track.ocoTrackId})});
    if(!response.ok)throw new Error("This OCO master is not currently available in Clear.");
-   const payload=await response.json();if(!payload.url)throw new Error("OCO did not return an audio stream.");return payload.url;
+   const payload=await response.json();if(!payload.url)throw new Error("OCO did not return an audio stream.");track.ocoStreamSessionId=payload.stream_session_id||null;track.ocoStreamToken=payload.stream_token||null;track.ocoStreamRecorded=false;return payload.url;
   }
   return track.audio||track.audioUrl||null;
  }
@@ -101,6 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }catch(e){console.error("Clear playback:",e);$("#player-artist").textContent=(track.artist||"")+" · "+(e.message||"audio unavailable");setPlayIcon(false);}
   finally{loading=false;}
  }
+ async function recordOcoStream(){if(!current?.ocoTrackId||!current.ocoStreamSessionId||!current.ocoStreamToken||current.ocoStreamRecorded||timeNow()<30)return;try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-record-stream",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({stream_session_id:current.ocoStreamSessionId,stream_token:current.ocoStreamToken})});if(!response.ok)return;const result=await response.json();if(result.counted||result.reason==="already_counted")current.ocoStreamRecorded=true;}catch(error){console.debug("OCO stream count will retry",error);}}
  function next(){
   if(!queue.length)return;let i;if(shuffle&&queue.length>1){do{i=Math.floor(Math.random()*queue.length);}while(i===queueIndex);}else i=(queueIndex+1)%queue.length;
   queueIndex=i;play(queue[i],{keepQueue:true});
@@ -128,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
  $("#player-play")?.addEventListener("click",()=>{if(window.clearRadio?.isActive()){window.clearRadio.toggle();return;}if(loading)return;if(audio.paused){if(!audio.src&&current)play(current);else audio.play().catch(()=>{});}else audio.pause();});
  audio.addEventListener("play",()=>{setPlayIcon(true);updateMediaSession();broadcastState(true);});
  audio.addEventListener("pause",()=>{setPlayIcon(false);updateMediaSession();broadcastState(true);});
- audio.addEventListener("timeupdate",()=>{updateUI();updateMediaSession();});
+ audio.addEventListener("timeupdate",()=>{updateUI();updateMediaSession();recordOcoStream();});
  audio.addEventListener("loadedmetadata",()=>{updateUI();updateMediaSession();});
  audio.addEventListener("ended",next);
  audio.addEventListener("error",()=>{if(current&&!loading)$("#player-artist").textContent=current.artist+" · audio unavailable";setPlayIcon(false);});
