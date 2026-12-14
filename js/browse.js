@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const $=s=>document.querySelector(s),esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const clearSupabase=window.clearSupabase;if(!clearSupabase){console.error("Clear Supabase client did not initialise.");return;}\n const type=new URLSearchParams(location.search).get("type")||"demos",labels={demos:"Demos",albums:"Albums",singles:"Singles",eps:"EPs"},title=labels[type]||"Demos";
+ const clearSupabase=window.clearSupabase;if(!clearSupabase){console.error("Clear Supabase client did not initialise.");return;}
+ const type=new URLSearchParams(location.search).get("type")||"demos",labels={demos:"Demos",albums:"Albums",singles:"Singles",eps:"EPs"},title=labels[type]||"Demos";
  $("#browse-title").textContent=title;$("#browse-description").textContent=type==="demos"?"Published demos from the Hrmnx catalogue.":"Explore "+title.toLowerCase()+" from Hrmnx artists.";
  const box=$("#browse-results");
  try{
