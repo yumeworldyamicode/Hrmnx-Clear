@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  if(session){const {data:existing,error:lookupError}=await clearSupabase.from("oco_artist_applications").select("id,status,artist_name").eq("user_id",session.user.id).order("submitted_at",{ascending:false}).limit(1).maybeSingle();if(!lookupError&&existing?.status==="pending"){form.hidden=true;message.textContent="Your application for "+existing.artist_name+" is already being reviewed.";return;}}
  form.addEventListener("submit",async event=>{
   event.preventDefault();message.textContent="";submit.disabled=true;submit.textContent="Submitting…";
-  const name=$("#oco-artist-name").value.trim(),email=$("#oco-contact-email").value.trim(),slug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const name=$("#oco-artist-name").value.trim(),email=$("#oco-contact-email").value.trim(),baseSlug=name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),slug=baseSlug||("artist-"+crypto.randomUUID().slice(0,8));
   if(!slug){message.textContent="Please enter a valid artist name.";submit.disabled=false;submit.textContent="Submit application";return;}
   if(!session){
    const password=$("#oco-account-password").value;
