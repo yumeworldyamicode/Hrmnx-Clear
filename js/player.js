@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const right=$(".player-right");if(right&&!$("#credits-toggle")){const b=document.createElement("button");b.className="lyrics-toggle";b.id="credits-toggle";b.innerHTML=icon("lyrics")+' Credits';right.insertBefore(b,right.firstChild);}
   if(right&&!$("#shuffle-toggle")){const b=document.createElement("button");b.className="player-subtle shuffle-toggle";b.id="shuffle-toggle";b.setAttribute("aria-label","Shuffle");b.title="Shuffle";b.innerHTML=icon("shuffle");right.insertBefore(b,right.firstChild);}
   if(right&&!$("#share-display-toggle")){const b=document.createElement("button");b.className="player-subtle share-display-toggle";b.id="share-display-toggle";b.title="Show lyrics and credits on another device";b.setAttribute("aria-label","Share lyrics and credits to another device");b.innerHTML=icon("share");right.insertBefore(b,right.firstChild);}
+  if(right&&!$("#credits-toggle")){const b=document.createElement("button");b.className="lyrics-toggle credits-toggle";b.id="credits-toggle";b.innerHTML=icon("credits")+" Credits";right.insertBefore(b,right.firstChild);}
   const nowPlaying=$(".now-playing");if(nowPlaying&&!$("#player-add-to-playlist")){const add=document.createElement("button");add.className="player-add-to-playlist";add.id="player-add-to-playlist";add.type="button";add.setAttribute("aria-label","Add song to playlist");add.title="Add to playlist";add.innerHTML=icon("plus");add.style.display="none";const like=$(".player-like");if(like)like.insertAdjacentElement("afterend",add);else nowPlaying.append(add);}
   if(!$("#shuffle-style")){const style=document.createElement("style");style.id="shuffle-style";style.textContent='.shuffle-toggle.active{color:#fff!important;background:#282828;border-radius:20px}.credits-panel .credits-content{padding:18px 22px;display:grid;gap:12px}.lyrics-source{margin:26px 0 10px;padding-top:14px;border-top:1px solid #252525;color:#888;font-size:10px;letter-spacing:.03em;text-align:center}.credit-row{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #252525;padding:8px 0}.credit-row strong{font-size:12px}.credit-row span{font-size:10px;color:#999}.player-right .lyrics-toggle{white-space:nowrap}.lyrics-panel{z-index:11}.credits-panel{z-index:11}.player-add-to-playlist{width:30px;height:30px;flex-shrink:0;border:1px solid #3a3a3a;border-radius:50%;background:#151515;color:#ddd;display:grid;place-items:center}.player-add-to-playlist svg{width:17px;height:17px}.player-add-to-playlist:hover{background:#eee;color:#080808}';document.head.append(style);}
  }
@@ -31,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(lyricsToggle)lyricsToggle.disabled=!lines.length;activeLyricIndex=-1;updateLyrics();
  }
  function renderCredits(){
-  const box=$("#credits-content");if(!box)return;const credits=normaliseCredits(current);$("#credits-track").textContent=current?current.title+" · "+current.artist:"Choose a song to view credits";
+  const box=$("#credits-content"),toggle=$("#credits-toggle");if(!box)return;const isDemo=!!(current&&(current.demSlug||/demo/i.test(current.releaseLabel||"")));if(toggle)toggle.hidden=isDemo;if(isDemo){box.innerHTML="";return;}const credits=normaliseCredits(current);$("#credits-track").textContent=current?current.title+" · "+current.artist:"Choose a song to view credits";
   box.innerHTML=credits.length?credits.map(c=>'<div class="credit-row"><strong>'+esc(c.name)+'</strong><span>'+esc(c.role)+(c.note?" · "+esc(c.note):"")+'</span></div>').join(""):'<p class="lyrics-empty">No credits have been added to this song yet.</p>';
  }
  function updateLyrics(){
@@ -91,7 +92,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(window.clearRadio?.isActive())window.clearRadio.stop();
   if(!track||loading)return; if(!options.keepQueue)queueFromTrack(track);
   current=track;const addButton=$("#player-add-to-playlist");if(addButton)addButton.style.display="grid";loading=true;setPlayIcon(false);releaseObjectUrl();audio.pause();audio.removeAttribute("src");audio.load();
-  $("#player-title").textContent=track.title||"Unknown song";$("#player-artist").textContent=track.artist||"";
+  $("#player-title").textContent=track.title||"Unknown song";$("#player-artist").textContent=track.artist||"";if($("#credits-toggle"))$("#credits-toggle").hidden=!!(track.demSlug||/demo/i.test(track.releaseLabel||""));renderCredits();
   const cover=$("#mini-cover");if(cover){cover.innerHTML=track.cover?'<img src="'+esc(track.cover)+'" alt="">':musicIcon;const img=cover.querySelector("img");img?.addEventListener("error",async()=>{try{const assets=await window.clearDemAudio?.inspect(track);if(assets?.cover){track.cover=assets.cover;cover.innerHTML='<img src="'+esc(assets.cover)+'" alt="">';updateMediaSession();}else cover.innerHTML=musicIcon;}catch(_){cover.innerHTML=musicIcon;}},{once:true});}
   try{
    if(track.packagePath){const assets=await window.clearDemAudio?.inspect(track).catch(()=>null);if(assets){if(assets.lyrics?.length&&!normaliseLines(track).length)track.lyrics=assets.lyrics;if(assets.cover&&!track.cover)track.cover=assets.cover;if(assets.contributions&&!track.contributions)track.contributions=assets.contributions;}}
@@ -109,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
  function previous(){if(timeNow()>3){audio.currentTime=0;return;}if(!queue.length)return;queueIndex=(queueIndex-1+queue.length)%queue.length;play(queue[queueIndex],{keepQueue:true});}
  function toggleShuffle(){shuffle=!shuffle;$("#shuffle-toggle")?.classList.toggle("active",shuffle);$("#shuffle-toggle")?.setAttribute("aria-pressed",String(shuffle));}
  function lyricsOpen(open){togglePanel(lyricsPanel,$("#credits-panel"),open);lyricsToggle?.setAttribute("aria-expanded",String(lyricsPanel?.classList.contains("open")));}
- function creditsOpen(open){const panel=$("#credits-panel");togglePanel(panel,lyricsPanel,open);$("#credits-toggle")?.setAttribute("aria-expanded",String(panel?.classList.contains("open")));}
+ function creditsOpen(open){if(current&&(current.demSlug||/demo/i.test(current.releaseLabel||"")))return;renderCredits();const panel=$("#credits-panel");togglePanel(panel,lyricsPanel,open);$("#credits-toggle")?.setAttribute("aria-expanded",String(panel?.classList.contains("open")));}
  async function startCompanion(){
   if(!window.clearSupabase)return alert("Device sharing is unavailable.");
   if(companion){await companion.unsubscribe();companion=null;$("#share-display-toggle").classList.remove("active");return;}
