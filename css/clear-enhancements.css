@@ -102,3 +102,9 @@ svg{flex-shrink:0}
 .playlist-picker-item>svg{width:30px;height:30px}
 .playlist-cover>svg{width:24px;height:24px}
 .tile-cover>svg{width:25px;height:25px}
+
+.artist-verification-badges{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
+.artist-verification-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #444;border-radius:3px;padding:5px 8px;color:#dedede;background:#101010;font-size:9px;font-weight:700;letter-spacing:.035em;text-transform:none}
+.artist-verification-badge svg{width:15px;height:15px;display:block;flex:0 0 15px}
+.artist-verification-badge.indesign-verified{border-color:#56505f}
+.artist-verification-badge.official-verified{border-color:#666}
