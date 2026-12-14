@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const coverUrl=path=>!path?null:/^https?:\/\//i.test(path)?path:clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
  if(!slug){$("#artist-name").textContent="Artist not found";return;}
  try{
-  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes,ocoReleasesRes,legacyReleasesRes,streamCountsRes,trackStreamCountsRes]=await Promise.all([
+  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes,ocoReleasesRes,legacyReleasesRes,streamCountsRes,trackStreamCountsRes,clearTrackStreamCountsRes]=await Promise.all([
    clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,artist_origin,artist_profile_type").eq("is_in_home_artist",true).eq("in_home_is_active",true).eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),
    clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
@@ -22,7 +22,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed"),
    clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url,oco_release_id,presave_url,presave_enabled").order("release_date",{ascending:false}),
    clearSupabase.from("oco_artist_stream_counts").select("artist_id,stream_count"),
-   clearSupabase.from("oco_track_stream_counts").select("track_id,stream_count")
+   clearSupabase.from("oco_track_stream_counts").select("track_id,stream_count"),
+   clearSupabase.from("clear_track_stream_counts").select("track_id,stream_count")
   ]);
   if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
@@ -38,11 +39,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const hero=$(".artist-hero");if(custom?.banner_url){hero.style.backgroundImage='url("'+encodeURI(custom.banner_url)+'")';hero.classList.add("has-banner");}
   const portrait=$("#artist-portrait"),avatar=custom?.avatar_url||artist.avatar_url||publicProfile?.avatar_url;
   if(avatar)portrait.innerHTML='<img src="'+esc(avatar)+'" alt="'+esc(name)+'">';else portrait.textContent=name.slice(0,1).toUpperCase();
-  const trackStreamCounts=new Map((trackStreamCountsRes.data||[]).map(x=>[String(x.track_id),Number(x.stream_count)||0]));const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),releases=new Map((releasesRes.data||[]).map(r=>[r.id,r])),ocoReleases=new Map((ocoReleasesRes.data||[]).map(r=>[r.id,r])),creditArtists=new Map((allHomeArtistsRes.data||[]).map(x=>[x.id,x.artist_name])),creditsByDem=new Map();(homeCreditsRes.data||[]).forEach(c=>{const arr=creditsByDem.get(c.dem_slug)||[];arr.push({name:creditArtists.get(c.artist_id)||"In-Home Artist",role:c.credit_role,note:c.credit_note});creditsByDem.set(c.dem_slug,arr);});const tracks=[];
+  const trackStreamCounts=new Map((trackStreamCountsRes.data||[]).map(x=>[String(x.track_id),Number(x.stream_count)||0])),clearTrackStreamCounts=new Map((clearTrackStreamCountsRes.data||[]).map(x=>[String(x.track_id),Number(x.stream_count)||0]));const demos=new Map((demRes.data||[]).map(d=>[d.slug,d])),releases=new Map((releasesRes.data||[]).map(r=>[r.id,r])),ocoReleases=new Map((ocoReleasesRes.data||[]).map(r=>[r.id,r])),creditArtists=new Map((allHomeArtistsRes.data||[]).map(x=>[x.id,x.artist_name])),creditsByDem=new Map();(homeCreditsRes.data||[]).forEach(c=>{const arr=creditsByDem.get(c.dem_slug)||[];arr.push({name:creditArtists.get(c.artist_id)||"In-Home Artist",role:c.credit_role,note:c.credit_note});creditsByDem.set(c.dem_slug,arr);});const tracks=[];
   for(const s of songsRes.data||[]){
    if(!artist.id||s.artist_id!==artist.id)continue;
    const dem=s.dem_slug?demos.get(s.dem_slug):null,release=s.release_id?releases.get(s.release_id):null,ocoRelease=s.oco_release_id?ocoReleases.get(s.oco_release_id):null,trackSlug=slugify(s.title);
-   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,ocoTrackId:s.oco_track_id||null,lyricsSource:s.oco_track_id?"oco":null,ocoReleaseId:s.oco_release_id||null,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:(s.synced_lyrics?.rules||s.synced_lyrics?.lines||s.synced_lyrics?.synced_lyrics||[]),packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||coverUrl(release?.cover_url)||coverUrl(ocoRelease?.cover_path)||(dem||ocoRelease?null:fileBase+slug+"-"+trackSlug+".jpg"),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(creditsByDem.get(dem?.slug)||[])],streamCount:trackStreamCounts.get(String(s.oco_track_id||""))||0,releaseLabel:dem?"Demo":(ocoRelease?(({single:"Single",ep:"EP",album:"Album"})[ocoRelease.release_type]||"Release"):release?.release_type||"Release")});
+   tracks.push({id:s.id,title:s.title,artist:displayName,artistSlug:slug,ocoTrackId:s.oco_track_id||null,lyricsSource:s.oco_track_id?"oco":null,ocoReleaseId:s.oco_release_id||null,lyrics:Array.isArray(s.synced_lyrics)?s.synced_lyrics:(s.synced_lyrics?.rules||s.synced_lyrics?.lines||s.synced_lyrics?.synced_lyrics||[]),packagePath:dem?.package_path||null,demSlug:dem?.slug||null,cover:coverUrl(dem?.cover_path)||coverUrl(release?.cover_url)||coverUrl(ocoRelease?.cover_path)||(dem||ocoRelease?null:fileBase+slug+"-"+trackSlug+".jpg"),contributions:[...(Array.isArray(dem?.contributions)?dem.contributions:[]),...(creditsByDem.get(dem?.slug)||[])],streamCount:(trackStreamCounts.get(String(s.oco_track_id||""))||0)+(clearTrackStreamCounts.get(String(s.id))||0),releaseLabel:dem?"Demo":(ocoRelease?(({single:"Single",ep:"EP",album:"Album"})[ocoRelease.release_type]||"Release"):release?.release_type||"Release")});
   }
   for(const d of demRes.data||[]){
    if(String(d.artist||"").toLowerCase()!==name.toLowerCase()||tracks.some(t=>t.title.toLowerCase()===d.title.toLowerCase()))continue;
