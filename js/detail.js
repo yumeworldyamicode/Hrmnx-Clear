@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const params=new URLSearchParams(location.search),kind=params.get("kind")||"song",id=params.get("id"),slug=params.get("slug");
- const root=$("#detail-content"),fileBase="https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
+ const root=$("#detail-content");if(kind==="demo")$("#credits-toggle")?.setAttribute("hidden","");const fileBase="https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
  const slugify=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const coverUrl=v=>!v?null:/^(https?:|blob:)/i.test(v)?v:clearSupabase.storage.from("in-music-artwork").getPublicUrl(v).data.publicUrl;
  const icon='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>';
