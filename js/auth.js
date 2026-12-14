@@ -24,5 +24,5 @@ document.addEventListener("DOMContentLoaded",()=>{
    submit.disabled=false;submit.innerHTML='Log in <svg><use href="images/icons.svg#i-arrow"></use></svg>';
   }
  });
- if(window.clearSupabase)clearSupabase.auth.getSession().then(({data})=>{if(data.session)location.replace("index.html");});
+ if(window.clearSupabase)clearSupabase.auth.getSession().then(({data})=>{if(data.session){const next=new URLSearchParams(location.search).get("next");location.replace(next&&/^[a-z0-9._/-]+$/i.test(next)?next:"index.html");}});
 });
