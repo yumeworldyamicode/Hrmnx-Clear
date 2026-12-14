@@ -3,13 +3,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const home = $("#home-artists"), directory = $("#artist-directory"), songsBox = $("#home-songs");
   const fileBase = "https://raw.githubusercontent.com/yumeworldyamicode/Hrmnx-Nemawashi/main/app/clear/files/";
-  const coverUrl = path => !path ? null : /^https?:\/\//i.test(path) ? path : clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
+  const clearSupabase=window.clearSupabase;\n  if(!clearSupabase){console.error("Clear Supabase client did not initialise.");return;}\n  const coverUrl = path => !path ? null : /^https?:\/\//i.test(path) ? path : clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const tracks = [];
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
   try {
     const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, artistRes, homeCreditsRes, ocoReleaseRes] = await Promise.all([
-      clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,is_active:in_home_is_active").eq("is_in_home_artist",true).eq("in_home_is_active",true).order("name"),
+      clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,is_active:in_home_is_active").order("name"),
       clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
       clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
       clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false}),
