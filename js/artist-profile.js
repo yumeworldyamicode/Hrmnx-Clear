@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded",async()=>{
- const $=(s,root=document)=>root.querySelector(s),slug=new URLSearchParams(location.search).get("slug");
+ const clearSupabase=window.clearSupabase;if(!clearSupabase)return;\n const $=(s,root=document)=>root.querySelector(s),slug=new URLSearchParams(location.search).get("slug");
  const button=$("#edit-profile");if(!button||!slug||!window.clearSupabase)return;
  const {data:{user}}=await clearSupabase.auth.getUser();if(!user)return;
  const [verified,artistLinks,producerLinks,existing,userProfile,matchingArtist,homeArtist]=await Promise.all([
