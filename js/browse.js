@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("in_music_public_profiles").select("user_id,display_name,avatar_url,bio"),
    clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed")
   ]);
+  const required=[home,artistRows,releases,songs,demos,ocoReleases];const failed=required.find(result=>result.error);if(failed)throw failed.error;
   const artists=new Map();
   const ocoReleaseMap=new Map((ocoReleases.data||[]).map(r=>[String(r.id),r]));
   (home.data||[]).forEach(a=>artists.set(a.id,{id:a.id,name:a.artist_name,slug:a.slug}));
