@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded",async()=>{
- if(window.clearPlaylists)return;
+ if(window.clearPlaylists&&document.querySelector(".playlist-picker"))return;
  const supabase=window.clearSupabase;if(!supabase)return;
  const {data:{session}}=await supabase.auth.getSession();
  let items=[],pending=null;
