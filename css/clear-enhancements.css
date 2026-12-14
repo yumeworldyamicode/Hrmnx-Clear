@@ -108,3 +108,6 @@ svg{flex-shrink:0}
 .artist-verification-badge svg{width:15px;height:15px;display:block;flex:0 0 15px}
 .artist-verification-badge.indesign-verified{border-color:#56505f}
 .artist-verification-badge.official-verified{border-color:#666}
+
+.release-countdown{color:#bcbcbc;font-size:12px;margin:8px 0 0}
+.release-presave{display:inline-flex;align-items:center;width:max-content;margin-top:10px;text-decoration:none}
