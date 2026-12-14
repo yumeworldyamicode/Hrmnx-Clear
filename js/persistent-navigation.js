@@ -19,7 +19,7 @@
   let source=await response.text();
   if(node.type==="module"){
    source=source.replace('document.addEventListener("DOMContentLoaded",()=>{','(()=>{');
-   if(source.endsWith("});})();"))source=source.slice(0,-8)+"})();})();";
+   source=source.trimEnd();if(source.endsWith("});})();"))source=source.slice(0,-8)+"})();})();";
    const script=document.createElement("script");script.type="module";script.textContent=source;document.body.append(script);pageScripts.add(key);return;
   }
   const prefix=/^document\.addEventListener\(["']DOMContentLoaded["'],\s*(async\s*)?\(\)\s*=>\s*\{/;
@@ -41,7 +41,7 @@
   for(const node of scripts){try{await loadPageScript(node);}catch(error){console.error("Clear page script:",node.src,error);}}
   if(url.hash==="#library"){document.querySelector('[data-view="library"]')?.click();}
   window.dispatchEvent(new CustomEvent("clear:pagechange",{detail:{url:url.href}}));
-  window.scrollTo({top:0,behavior:"instant"});
+  window.scrollTo({top:0,behavior:"auto"});
  }
  window.clearNavigate=(url)=>transition(url,true).catch(error=>{console.error("Clear navigation failed",error);location.assign(url);});
  document.addEventListener("click",event=>{
