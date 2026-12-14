@@ -20,7 +20,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
    clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true),
    clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed"),
-   clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url,oco_release_id,presave_url,presave_enabled").order("release_date",{ascending:false}),\n   clearSupabase.from("oco_artist_stream_counts").select("artist_id,stream_count")
+   clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url,oco_release_id,presave_url,presave_enabled").order("release_date",{ascending:false}),
+   clearSupabase.from("oco_artist_stream_counts").select("artist_id,stream_count")
   ]);
   if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
