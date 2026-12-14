@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const {data:{session}}=await supabase.auth.getSession();
  let items=[],pending=null;
  const requireLogin=()=>{location.href="auth.html?next="+encodeURIComponent(location.pathname.split("/").pop()+location.search);};
- if(!session){window.clearPlaylists={choose:requireLogin,list:()=>[]};return;}
+ if(!session){window.clearPlaylists={choose:requireLogin,list:()=>[]};const topbar=document.querySelector(".topbar");if(topbar&&!document.querySelector("#mobile-create-playlist")){const b=document.createElement("button");b.id="mobile-create-playlist";b.className="outline-button mobile-create-playlist";b.type="button";b.setAttribute("aria-label","Create playlist");b.innerHTML='<svg><use href="images/icons.svg#i-plus"></use></svg>';b.addEventListener("click",requireLogin);topbar.append(b);}return;}
  const {data:rows,error}=await supabase.from("clear_user_playlists").select("id,name,description,cover,songs,updated_at").eq("user_id",session.user.id).order("updated_at",{ascending:false});
  if(error)console.warn("Could not load Clear playlists",error);
  items=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[]}));
