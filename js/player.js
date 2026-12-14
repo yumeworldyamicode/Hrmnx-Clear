@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if(track.ocoTrackId){
    const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-stream-url",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({track_id:track.ocoTrackId})});
    if(!response.ok)throw new Error("This OCO master is not currently available in Clear.");
-   const payload=await response.json();if(!payload.url)throw new Error("OCO did not return an audio stream.");track.ocoStreamSessionId=payload.stream_session_id||null;track.ocoStreamToken=payload.stream_token||null;track.ocoStreamRecorded=false;return payload.url;
+   const payload=await response.json();if(!payload.url)throw new Error("OCO did not return an audio stream.");track.ocoStreamSessionId=payload.stream_session_id||null;track.ocoStreamToken=payload.stream_token||null;track.ocoStreamRecorded=false;track.ocoStreamListenedSeconds=0;track.ocoStreamLastTime=null;return payload.url;
   }
   return track.audio||track.audioUrl||null;
  }
@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }catch(e){console.error("Clear playback:",e);$("#player-artist").textContent=(track.artist||"")+" · "+(e.message||"audio unavailable");setPlayIcon(false);}
   finally{loading=false;}
  }
- async function recordOcoStream(){if(!current?.ocoTrackId||!current.ocoStreamSessionId||!current.ocoStreamToken||current.ocoStreamRecorded||timeNow()<30)return;try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-record-stream",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({stream_session_id:current.ocoStreamSessionId,stream_token:current.ocoStreamToken})});if(!response.ok)return;const result=await response.json();if(result.counted||result.reason==="already_counted")current.ocoStreamRecorded=true;}catch(error){console.debug("OCO stream count will retry",error);}}
+ async function recordOcoStream(){if(!current?.ocoTrackId||!current.ocoStreamSessionId||!current.ocoStreamToken||current.ocoStreamRecorded||audio.paused)return;const now=timeNow(),last=current.ocoStreamLastTime;current.ocoStreamLastTime=now;if(last!==null){const delta=now-last;if(delta>0&&delta<3)current.ocoStreamListenedSeconds=(current.ocoStreamListenedSeconds||0)+delta;}if((current.ocoStreamListenedSeconds||0)<30)return;try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-record-stream",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({stream_session_id:current.ocoStreamSessionId,stream_token:current.ocoStreamToken})});if(!response.ok)return;const result=await response.json();if(result.counted||result.reason==="already_counted")current.ocoStreamRecorded=true;}catch(error){console.debug("OCO stream count will retry",error);}}
  function next(){
   if(!queue.length)return;let i;if(shuffle&&queue.length>1){do{i=Math.floor(Math.random()*queue.length);}while(i===queueIndex);}else i=(queueIndex+1)%queue.length;
   queueIndex=i;play(queue[i],{keepQueue:true});
