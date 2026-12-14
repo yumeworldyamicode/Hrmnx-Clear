@@ -78,6 +78,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  window.clearPlaylists={choose,addToPlaylist,list:()=>playlists};
  window.addEventListener("clear:add-song",event=>choose(event.detail));
+ const topbar=$(".topbar");if(topbar&&!$("#mobile-create-playlist")){const b=document.createElement("button");b.id="mobile-create-playlist";b.className="outline-button mobile-create-playlist";b.type="button";b.setAttribute("aria-label","Create playlist");b.innerHTML=plusIcon;b.addEventListener("click",()=>openModal());topbar.append(b);}
  async function account(){
   if(!window.clearSupabase)return;
   const {data:{session:activeSession}}=await clearSupabase.auth.getSession();session=activeSession;
@@ -90,7 +91,6 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(error)console.warn("Could not load Clear playlists",error);
   playlists=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[]}));
   render();
-  const topbar=$(".topbar");if(topbar&&!$("#mobile-create-playlist")){const b=document.createElement("button");b.id="mobile-create-playlist";b.className="outline-button mobile-create-playlist";b.type="button";b.setAttribute("aria-label","Create playlist");b.innerHTML=plusIcon;b.addEventListener("click",()=>openModal());topbar.append(b);}
  }
  $("#account-button")?.addEventListener("click",()=>$("#account-menu").hidden=!$("#account-menu").hidden);
  $("#logout-button")?.addEventListener("click",async()=>{await clearSupabase.auth.signOut();location.reload();});
