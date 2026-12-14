@@ -85,8 +85,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!session){playlists=[];render();const login=$("#login-link");if(login)login.hidden=false;const accountButton=$("#account-button");if(accountButton)accountButton.hidden=true;const sideAccount=$("#sidebar-account");if(sideAccount){sideAccount.textContent="Log in";sideAccount.href="auth.html";}return;}
   const user=session.user;
   const {data:profile}=await clearSupabase.from("profiles").select("display_name,username").eq("id",user.id).maybeSingle();
-  const label=profile?.display_name||profile?.username||"Account";
-  $("#login-link").hidden=true;$("#account-button").hidden=false;$("#account-button").textContent=label[0].toUpperCase();$("#account-label").textContent=label;$("#sidebar-account").textContent=label;$("#sidebar-account").href="#";
+  const {data:clearProfile}=await clearSupabase.from("clear_user_profiles").select("display_name,avatar_url").eq("user_id",user.id).maybeSingle();
+  const label=clearProfile?.display_name||profile?.display_name||profile?.username||"Account";
+  $("#login-link").hidden=true;$("#account-button").hidden=false;$("#account-button").innerHTML=clearProfile?.avatar_url?'<img src="'+esc(clearProfile.avatar_url)+'" alt="">':esc(label[0].toUpperCase());$("#account-label").textContent=label;$("#sidebar-account").textContent=label;$("#sidebar-account").href="account-settings.html";
   const {data:rows,error}=await clearSupabase.from("clear_user_playlists").select("id,name,description,cover,songs,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false});
   if(error)console.warn("Could not load Clear playlists",error);
   playlists=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[]}));
