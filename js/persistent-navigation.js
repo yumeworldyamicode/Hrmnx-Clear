@@ -48,7 +48,7 @@
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const anchor=event.target.closest("a[href]");if(!anchor||anchor.target&&anchor.target!=="_self"||anchor.hasAttribute("download"))return;
   const url=new URL(anchor.href,location.href);if(url.origin!==location.origin||!url.pathname.endsWith(".html"))return;
-  if(/\/(auth|oco-admin|oco-artist-apply)\.html$/i.test(url.pathname))return;
+  if(/\/auth\.html$/i.test(url.pathname)){event.preventDefault();window.open(url.href,"_blank","noopener");return;}if(/\/(oco-admin|oco-artist-apply)\.html$/i.test(url.pathname))return;
   event.preventDefault();window.clearNavigate(url.href);
  });
  window.addEventListener("popstate",()=>transition(location.href,false).catch(error=>{console.error(error);location.reload();}));
