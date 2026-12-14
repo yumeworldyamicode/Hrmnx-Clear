@@ -75,6 +75,9 @@ document.addEventListener("DOMContentLoaded", () => {
   return new Blob([array],{type:"audio/wav"});
  }
  async function resolveAudio(track){
+  if(!track.ocoTrackId&&!track.clearStreamSessionId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(track.id||""))){
+   try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/clear-stream-session",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({track_id:track.id})});if(response.ok){const session=await response.json();track.clearStreamSessionId=session.stream_session_id;track.clearStreamToken=session.stream_token;track.clearStreamListenedSeconds=0;track.clearStreamLastTime=null;track.clearStreamRecorded=false;}}catch(error){console.debug("Clear stream session unavailable",error);}
+  }
   if(track.packagePath){const buffer=await window.clearDemAudio.load(track);return URL.createObjectURL(audioBufferToWav(buffer));}
   if(track.ocoTrackId){
    const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-stream-url",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({track_id:track.ocoTrackId})});
@@ -103,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
   finally{loading=false;}
  }
  async function recordOcoStream(){if(!current?.ocoTrackId||!current.ocoStreamSessionId||!current.ocoStreamToken||current.ocoStreamRecorded||audio.paused)return;const now=Date.now(),last=current.ocoStreamLastTime;current.ocoStreamLastTime=now;if(last!==null){const delta=(now-last)/1000;if(delta>0&&delta<15)current.ocoStreamListenedSeconds=(current.ocoStreamListenedSeconds||0)+delta;}if((current.ocoStreamListenedSeconds||0)<30)return;try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/oco-record-stream",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({stream_session_id:current.ocoStreamSessionId,stream_token:current.ocoStreamToken})});if(!response.ok)return;const result=await response.json();if(result.counted||result.reason==="already_counted")current.ocoStreamRecorded=true;}catch(error){console.debug("OCO stream count will retry",error);}}
+ async function recordClearStream(){if(!current?.clearStreamSessionId||!current.clearStreamToken||current.clearStreamRecorded||audio.paused)return;const now=Date.now(),last=current.clearStreamLastTime;current.clearStreamLastTime=now;if(last!==null){const delta=(now-last)/1000;if(delta>0&&delta<15)current.clearStreamListenedSeconds=(current.clearStreamListenedSeconds||0)+delta;}if((current.clearStreamListenedSeconds||0)<30)return;try{const response=await fetch("https://bftgnubawqwvpbqkldpm.supabase.co/functions/v1/clear-record-stream",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"},body:JSON.stringify({stream_session_id:current.clearStreamSessionId,stream_token:current.clearStreamToken})});if(!response.ok)return;const result=await response.json();if(result.counted||result.reason==="already_counted")current.clearStreamRecorded=true;}catch(error){console.debug("Clear stream count will retry",error);}}
  function next(){
   if(!queue.length)return;let i;if(shuffle&&queue.length>1){do{i=Math.floor(Math.random()*queue.length);}while(i===queueIndex);}else i=(queueIndex+1)%queue.length;
   queueIndex=i;play(queue[i],{keepQueue:true});
@@ -130,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
  $("#player-play")?.addEventListener("click",()=>{if(window.clearRadio?.isActive()){window.clearRadio.toggle();return;}if(loading)return;if(audio.paused){if(!audio.src&&current)play(current);else audio.play().catch(()=>{});}else audio.pause();});
  audio.addEventListener("play",()=>{setPlayIcon(true);updateMediaSession();broadcastState(true);});
  audio.addEventListener("pause",()=>{setPlayIcon(false);updateMediaSession();broadcastState(true);});
- audio.addEventListener("timeupdate",()=>{updateUI();updateMediaSession();recordOcoStream();});
+ audio.addEventListener("timeupdate",()=>{updateUI();updateMediaSession();recordOcoStream();recordClearStream();});
  audio.addEventListener("loadedmetadata",()=>{updateUI();updateMediaSession();});
  audio.addEventListener("ended",next);
  audio.addEventListener("error",()=>{if(current&&!loading)$("#player-artist").textContent=current.artist+" · audio unavailable";setPlayIcon(false);});
