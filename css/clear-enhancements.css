@@ -113,3 +113,19 @@ svg{flex-shrink:0}
 .release-presave{display:inline-flex;align-items:center;width:max-content;margin-top:10px;text-decoration:none}
 
 .artist-stream-count{display:inline-block;margin:10px 0 0;color:#a9a9a9;font-size:10px;letter-spacing:.04em}
+
+@media(max-width:640px){
+ .artist-heading p,#artist-bio{display:none!important}
+ .mobile-create-playlist{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:7px;flex:0 0 auto}
+ .mobile-create-playlist svg{width:17px;height:17px}
+ .player-right #credits-toggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:5px;font-size:0}
+ .player-right #credits-toggle svg{width:17px;height:17px}
+ .player-right #lyrics-toggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:5px;font-size:0}
+ .player-right #lyrics-toggle svg{width:17px;height:17px}
+ .song-stream-count{display:block;color:#888;font-size:9px;margin-top:3px}
+ .top-song-row .song-title{min-width:0}
+}
+.song-stream-count{display:block;color:#8e8e8e;font-size:10px;margin-top:3px}
+.artist-top-songs-heading{margin-top:5px}
+.top-song-row .song-number{font-variant-numeric:tabular-nums;color:#c5c5c5;font-weight:700}
+#credits-toggle[hidden]{display:none!important}
