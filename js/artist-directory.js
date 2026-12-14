@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
       clearSupabase.from("oco_releases").select("id,cover_path,release_type").eq("status","distributed")
     ]);
-    if(homeRes.error)throw homeRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,artistRes,homeCreditsRes,ocoReleaseRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
+    if(homeRes.error)throw homeRes.error;if(artistRes.error)throw artistRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,homeCreditsRes,ocoReleaseRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
     const artists = new Map();
     (homeRes.data || []).forEach(a => {
