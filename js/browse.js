@@ -1,11 +1,11 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const $=s=>document.querySelector(s),esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const type=new URLSearchParams(location.search).get("type")||"demos",labels={demos:"Demos",albums:"Albums",singles:"Singles",eps:"EPs"},title=labels[type]||"Demos";
+ const clearSupabase=window.clearSupabase;if(!clearSupabase){console.error("Clear Supabase client did not initialise.");return;}\n const type=new URLSearchParams(location.search).get("type")||"demos",labels={demos:"Demos",albums:"Albums",singles:"Singles",eps:"EPs"},title=labels[type]||"Demos";
  $("#browse-title").textContent=title;$("#browse-description").textContent=type==="demos"?"Published demos from the Hrmnx catalogue.":"Explore "+title.toLowerCase()+" from Hrmnx artists.";
  const box=$("#browse-results");
  try{
   const [home,verified,artistRows,releases,songs,demos,profiles,ocoReleases,legacyReleases]=await Promise.all([
-   clearSupabase.from("artists").select("id,artist_name:name,slug,artist_type:in_home_artist_type").eq("is_in_home_artist",true).eq("in_home_is_active",true).order("name"),
+   clearSupabase.from("artists").select("id,artist_name:name,slug,artist_type:in_home_artist_type").order("name"),
    clearSupabase.from("in_music_verified_artists").select("user_id,artist_name").eq("verified",true),
    clearSupabase.from("artists").select("id,name,slug"),
    clearSupabase.from("in_music_home_releases").select("id,title,artist_id,release_type,release_date,cover_url,description").order("release_date",{ascending:false}),
