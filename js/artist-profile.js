@@ -1,8 +1,18 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const clearSupabase=window.clearSupabase;if(!clearSupabase)return;
  const $=(s,root=document)=>root.querySelector(s),slug=new URLSearchParams(location.search).get("slug");
- const button=$("#edit-profile");if(!button||!slug||!window.clearSupabase)return;
- const {data:{user}}=await clearSupabase.auth.getUser();if(!user)return;
+ const button=$("#edit-profile"),followButton=$("#artist-follow");if(!slug||!window.clearSupabase)return;
+ const {data:{user}}=await clearSupabase.auth.getUser();
+ if(followButton){
+  const {data:artist}=await clearSupabase.from("artists").select("id").eq("slug",slug).maybeSingle();
+  if(!user){followButton.textContent="Log in to follow";followButton.addEventListener("click",()=>location.href="auth.html?next="+encodeURIComponent("artist.html?slug="+slug));}
+  else if(artist?.id){
+   const {data:follow}=await clearSupabase.from("clear_artist_follows").select("id").eq("follower_user_id",user.id).eq("artist_id",artist.id).maybeSingle();
+   let following=!!follow;followButton.textContent=following?"Following":"Follow";followButton.setAttribute("aria-pressed",String(following));
+   followButton.addEventListener("click",async()=>{followButton.disabled=true;const result=following?await clearSupabase.from("clear_artist_follows").delete().eq("follower_user_id",user.id).eq("artist_id",artist.id):await clearSupabase.from("clear_artist_follows").insert({follower_user_id:user.id,artist_id:artist.id});if(!result.error){following=!following;followButton.textContent=following?"Following":"Follow";followButton.setAttribute("aria-pressed",String(following));}else console.warn("Could not update artist follow",result.error);followButton.disabled=false;});
+  }
+ }
+ if(!button||!user)return;
  const [verified,artistLinks,producerLinks,existing,userProfile,matchingArtist,homeArtist]=await Promise.all([
   clearSupabase.from("in_music_verified_artists").select("artist_name").eq("user_id",user.id).eq("verified",true),
   clearSupabase.from("artist_users").select("artist_id").eq("user_id",user.id),
