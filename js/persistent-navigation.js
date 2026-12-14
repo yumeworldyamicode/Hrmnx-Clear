@@ -1,6 +1,6 @@
 (()=>{
  if(window.clearPersistentNavigation)return;window.clearPersistentNavigation=true;
- const globalScripts=["/js/supabase.js","/js/prodem-format.js","/js/clear-dem-audio.js","/js/player.js","/js/radio-player.js","/js/persistent-navigation.js"];
+ const globalScripts=["/js/supabase.js","/js/prodem-format.js","/js/clear-dem-audio.js","/js/player.js","/js/radio-player.js","/js/metal-logo.js","/js/persistent-navigation.js"];
  const loadedGlobals=new Set(globalScripts.filter(src=>Array.from(document.scripts).some(s=>new URL(s.src||location.href).pathname===src)));
  const pageScripts=new Set();
  const waitLoad=script=>new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});
