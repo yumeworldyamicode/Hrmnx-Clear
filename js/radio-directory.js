@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded",async()=>{
- const box=document.querySelector("#home-radio-stations");if(!box)return;
+ const box=document.querySelector("#home-radio-stations");if(!box)return;const {data:{session:initialSession}}=await clearSupabase.auth.getSession();let session=initialSession;clearSupabase.auth.onAuthStateChange((_,nextSession)=>{session=nextSession;});
  const esc=v=>String(v??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const coverUrl=p=>!p?null:/^https?:\/\//i.test(p)?p:clearSupabase.storage.from("in-music-artwork").getPublicUrl(p).data.publicUrl;
  try{
@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   if(!stations.length){box.innerHTML='<div class="catalogue-empty">No radio stations have been published yet.</div>';return;}
   box.innerHTML=stations.map(s=>'<article class="radio-station-card"><div class="radio-station-art" style="'+(s.banner_url?'background-image:url(&quot;'+esc(s.banner_url)+'&quot;)':'')+'">'+(s.avatar_url?'<img src="'+esc(s.avatar_url)+'" alt="">':'<span>NR</span>')+'</div><div class="radio-station-info"><span>'+esc(s.genre||"Mixed")+'</span><h3>'+esc(s.name)+'</h3><p>'+esc(s.description||"A Nemawashi Radio station.")+'</p>'+((s.nemawashi_radio_artist_highlights||[]).length?'<small class="radio-highlight">Artist highlights: '+esc((s.nemawashi_radio_artist_highlights||[]).map(h=>{const a=artists.find(x=>x.id===h.artist_id);return(a?.artist_name||"Artist")+" · "+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][h.day_of_week];}).join(", "))+'</small>':"")+'<button type="button" data-radio="'+esc(s.id)+'">Listen to station <svg aria-hidden="true"><use href="images/icons.svg#i-arrow"></use></svg></button></div></article>').join("");
   box.querySelectorAll("[data-radio]").forEach(button=>button.addEventListener("click",async()=>{
-   const station=stations.find(s=>s.id===button.dataset.radio);if(!station||!window.clearRadio)return;const {data:{session}}=await clearSupabase.auth.getSession();if(!session){window.open("auth.html?next="+encodeURIComponent("index.html"),"_blank","noopener");return;}
+   const station=stations.find(s=>s.id===button.dataset.radio);if(!station||!window.clearRadio)return;if(!session){window.open("auth.html?next="+encodeURIComponent("index.html"),"_blank","noopener");return;}
    button.disabled=true;const original=button.innerHTML;button.textContent="Connecting…";
    try{
     const stationSongs=(station.nemawashi_radio_station_songs||[]).filter(x=>x.enabled!==false).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
