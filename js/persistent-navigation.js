@@ -35,7 +35,7 @@
   currentShell.replaceWith(nextShell);
   document.querySelectorAll("dialog").forEach(node=>node.remove());
   doc.querySelectorAll("dialog").forEach(node=>document.body.append(node.cloneNode(true)));
-  document.title=doc.title||document.title;document.body.className=doc.body.className;
+  document.title=doc.title||document.title;const radioWasActive=document.body.classList.contains("radio-listening");document.body.className=doc.body.className;if(radioWasActive)document.body.classList.add("radio-listening");
   if(push)history.pushState({clear:true},"",url.pathname+url.search+url.hash);
   const scripts=Array.from(doc.querySelectorAll("script[src]"));
   for(const node of scripts){try{await loadPageScript(node);}catch(error){console.error("Clear page script:",node.src,error);}}
