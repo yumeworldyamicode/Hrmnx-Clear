@@ -114,7 +114,9 @@ svg{flex-shrink:0}
 
 .artist-stream-count{display:inline-block;margin:10px 0 0;color:#a9a9a9;font-size:10px;letter-spacing:.04em}
 
+.mobile-create-playlist{display:none!important}
 @media(max-width:640px){
+ .mobile-create-playlist{display:inline-flex!important}
  .artist-heading p,#artist-bio{display:none!important}
  .mobile-create-playlist{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:7px;flex:0 0 auto}
  .mobile-create-playlist svg{width:17px;height:17px}
