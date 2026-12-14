@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
    clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true),
    clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed"),
-   clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url").order("release_date",{ascending:false})
+   clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url,oco_release_id,presave_url,presave_enabled").order("release_date",{ascending:false})
   ]);
   if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
@@ -49,7 +49,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   window.clearQueue=tracks;window.clearPlayer?.setQueue(tracks);
   const releaseList=$("#artist-releases");
-  const artistReleasesRaw=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)})),...(legacyReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"legacy-release",release_type:r.type,cover:r.cover_url,isUpcoming:!!r.release_date&&new Date(r.release_date)>new Date()}))];
+  const artistLegacy=(legacyReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id),artistLinkedOco=new Set(artistLegacy.map(r=>String(r.oco_release_id||"")).filter(Boolean)),ocoById=new Map((ocoReleasesRes.data||[]).map(r=>[String(r.id),r]));
+  const artistReleasesRaw=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id&&!artistLinkedOco.has(String(r.id))).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)})),...artistLegacy.map(r=>{const linked=r.oco_release_id?ocoById.get(String(r.oco_release_id)):null;return linked?({...linked,kind:"oco-release",cover:coverUrl(linked.cover_path)}):({...r,kind:"legacy-release",release_type:r.type,cover:r.cover_url,isUpcoming:!!r.release_date&&new Date(r.release_date)>new Date()});})];
   const seenArtistReleases=new Set();const artistReleases=artistReleasesRaw.filter(r=>{const key=[r.release_type||"",String(r.title||"").trim().toLowerCase()].join(":");if(seenArtistReleases.has(key))return false;seenArtistReleases.add(key);return true;});
   if(releaseList){
    releaseList.innerHTML="";
