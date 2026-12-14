@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const {error}=await clearSupabase.auth.signInWithPassword({email:loginId,password});
     if(error)throw error;
    }
-   location.href="index.html";
+   const next=new URLSearchParams(location.search).get("next");location.href=next&&/^[a-z0-9._/-]+$/i.test(next)?next:"index.html";
   }catch(error){
    message.textContent=error?.message?.includes("Too many sign-in attempts")?error.message:"We couldn’t sign you in. Check your email address or Nemo address and password, then try again.";
    console.warn("Clear sign-in:",error?.message||"request failed");
