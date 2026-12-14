@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const {data:{user}}=await clearSupabase.auth.getUser();
  if(followButton){
   const {data:artist}=await clearSupabase.from("artists").select("id").eq("slug",slug).maybeSingle();
-  if(!user){followButton.textContent="Log in to follow";followButton.addEventListener("click",()=>window.open("auth.html?next="+encodeURIComponent("artist.html?slug="+slug),"_blank","noopener"));}
+  if(!user){followButton.textContent="Log in to follow";followButton.addEventListener("click",()=>window.open("auth.html?next="+encodeURIComponent("artist.html?slug="+slug),"_blank","noopener"));clearSupabase.auth.onAuthStateChange((_,nextUser)=>{if(nextUser&&window.clearNavigate)window.clearNavigate(location.href);});}
   else if(artist?.id){
    const {data:follow}=await clearSupabase.from("clear_artist_follows").select("id").eq("follower_user_id",user.id).eq("artist_id",artist.id).maybeSingle();
    let following=!!follow;followButton.textContent=following?"Following":"Follow";followButton.setAttribute("aria-pressed",String(following));
