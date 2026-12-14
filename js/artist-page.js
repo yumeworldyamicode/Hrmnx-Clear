@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const coverUrl=path=>!path?null:/^https?:\/\//i.test(path)?path:clearSupabase.storage.from("in-music-artwork").getPublicUrl(path).data.publicUrl;
  if(!slug){$("#artist-name").textContent="Artist not found";return;}
  try{
-  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes,ocoReleasesRes]=await Promise.all([
+  const [homeRes,verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes,ocoReleasesRes,legacyReleasesRes]=await Promise.all([
    clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type").eq("is_in_home_artist",true).eq("in_home_is_active",true).eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true),
    clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
@@ -17,7 +17,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
    clearSupabase.from("artists").select("id,name,slug,description,avatar_url,banner_url,bio").eq("slug",slug).maybeSingle(),
    clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
    clearSupabase.from("artists").select("id,artist_name:name").eq("is_in_home_artist",true),
-   clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed")
+   clearSupabase.from("oco_releases").select("id,artist_id,title,release_type,release_date,cover_path,description").eq("status","distributed"),
+   clearSupabase.from("releases").select("id,artist_id,title,type,release_date,cover_url").order("release_date",{ascending:false})
   ]);
   if(homeRes.error)throw homeRes.error;[verifiedRes,profilesRes,songsRes,demRes,clearProfileRes,releasesRes,producerProfileRes,artistRes,homeCreditsRes,allHomeArtistsRes].forEach(r=>{if(r.error)console.warn("Optional artist data unavailable",r.error);});
   let artist=homeRes.data;
@@ -45,7 +46,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   window.clearQueue=tracks;window.clearPlayer?.setQueue(tracks);
   const releaseList=$("#artist-releases");
-  const artistReleases=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)}))];
+  const artistReleases=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)})),...(legacyReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"legacy-release",release_type:r.type,cover:r.cover_url,isUpcoming:!!r.release_date&&new Date(r.release_date)>new Date()}))];
   if(releaseList){
    releaseList.innerHTML="";
    artistReleases.forEach(r=>{
