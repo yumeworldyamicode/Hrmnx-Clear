@@ -46,7 +46,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   window.clearQueue=tracks;window.clearPlayer?.setQueue(tracks);
   const releaseList=$("#artist-releases");
-  const artistReleases=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)})),...(legacyReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"legacy-release",release_type:r.type,cover:r.cover_url,isUpcoming:!!r.release_date&&new Date(r.release_date)>new Date()}))];
+  const artistReleasesRaw=[...(releasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"release",cover:r.cover_url})),...(ocoReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"oco-release",cover:coverUrl(r.cover_path)})),...(legacyReleasesRes.data||[]).filter(r=>artist.id&&r.artist_id===artist.id).map(r=>({...r,kind:"legacy-release",release_type:r.type,cover:r.cover_url,isUpcoming:!!r.release_date&&new Date(r.release_date)>new Date()}))];
+  const seenArtistReleases=new Set();const artistReleases=artistReleasesRaw.filter(r=>{const key=[r.release_type||"",String(r.title||"").trim().toLowerCase()].join(":");if(seenArtistReleases.has(key))return false;seenArtistReleases.add(key);return true;});
   if(releaseList){
    releaseList.innerHTML="";
    artistReleases.forEach(r=>{
@@ -55,7 +56,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
     if(r.cover){const image=document.createElement("img");image.src=r.cover;image.alt="";link.append(image);}else{link.innerHTML='<svg><use href="images/icons.svg#i-music"></use></svg>';}
     const info=document.createElement("div");info.className="release-card-info";
     const name=document.createElement("strong");const titleLink=document.createElement("a");titleLink.href="detail.html?kind="+r.kind+"&id="+encodeURIComponent(r.id);titleLink.textContent=r.title;titleLink.style.color="inherit";titleLink.style.textDecoration="none";name.append(titleLink);
-    const kind=document.createElement("span");kind.textContent=r.release_type||"Release";
+    const kind=document.createElement("span");kind.textContent=(r.isUpcoming?"Upcoming · ":"")+(r.release_type||"Release");
     info.append(name,kind);card.append(link,info);releaseList.append(card);
    });
    if(!artistReleases.length)releaseList.innerHTML='<div class="catalogue-empty">No albums, singles or EPs have been published here yet.</div>';
