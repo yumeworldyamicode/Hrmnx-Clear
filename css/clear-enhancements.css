@@ -179,3 +179,8 @@ svg{flex-shrink:0}
 .sidebar-playlists{min-height:0;max-height:24vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .nav-link[data-clear-import-link] svg{width:18px;height:18px}
 .nav-link[data-clear-import-link]{color:#bbb}
+
+/* Keep the compact create-playlist control from inheriting full-size SVG rules. */
+#mobile-create-playlist{width:38px;height:38px;min-width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px}
+#mobile-create-playlist svg{width:18px!important;height:18px!important;min-width:18px;min-height:18px;max-width:18px;max-height:18px;display:block;flex:0 0 18px}
+.subunit-release-heading{font:600 16px var(--display);color:#ddd}
