@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   session=data?.session||null;
  }catch(error){
   console.warn("Clear import session restore:",error);
-  say("Your sign-in is still being restored. Please wait a moment and try again.",true);
+  if(status){status.textContent="Your sign-in is still being restored. Please wait a moment and try again.";status.style.color="#e99";}
   return;
  }
  if(!session){location.href="auth.html?next="+encodeURIComponent("import.html");return;}
