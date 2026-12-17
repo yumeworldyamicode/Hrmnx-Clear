@@ -79,22 +79,48 @@ document.addEventListener("DOMContentLoaded",()=>{
  window.clearPlaylists={choose,addToPlaylist,list:()=>playlists};
  window.addEventListener("clear:add-song",event=>choose(event.detail));
  const topbar=$(".topbar");if(topbar&&!$("#mobile-create-playlist")){const b=document.createElement("button");b.id="mobile-create-playlist";b.className="outline-button mobile-create-playlist";b.type="button";b.setAttribute("aria-label","Create playlist");b.innerHTML=plusIcon;b.addEventListener("click",()=>openModal());topbar.append(b);}
- async function account(){
-  if(!window.clearSupabase)return;
-  const {data:{session:activeSession}}=await clearSupabase.auth.getSession();session=activeSession;
-  if(!session){playlists=[];render();const login=$("#login-link");if(login)login.hidden=false;const accountButton=$("#account-button");if(accountButton)accountButton.hidden=true;const sideAccount=$("#sidebar-account");if(sideAccount){sideAccount.textContent="Log in";sideAccount.href="auth.html";}return;}
+ async function renderAccount(activeSession){
+  const revision=++accountRevision;
+  session=activeSession||null;
+  if(!session){
+   playlists=[];render();
+   const login=$("#login-link");if(login)login.hidden=false;
+   const accountButton=$("#account-button");if(accountButton)accountButton.hidden=true;
+   const sideAccount=$("#sidebar-account");if(sideAccount){sideAccount.textContent="Log in";sideAccount.href="auth.html";}
+   const welcomeCopy=$(".welcome-block p");if(welcomeCopy)welcomeCopy.textContent="A place for the songs and artists you come back to.";
+   return;
+  }
   const user=session.user;
-  const {data:profile}=await clearSupabase.from("profiles").select("display_name,username").eq("id",user.id).maybeSingle();
-  const {data:clearProfile}=await clearSupabase.from("clear_user_profiles").select("display_name,avatar_url").eq("user_id",user.id).maybeSingle();
-  const label=clearProfile?.display_name||profile?.display_name||profile?.username||"Account";
-  $("#login-link").hidden=true;$("#account-button").hidden=false;$("#account-button").innerHTML=clearProfile?.avatar_url?'<img src="'+esc(clearProfile.avatar_url)+'" alt="">':esc(label[0].toUpperCase());$("#account-label").textContent=label;$("#sidebar-account").textContent=label;$("#sidebar-account").href="account-settings.html";
+  const [profileResult,clearProfileResult]=await Promise.all([
+   clearSupabase.from("profiles").select("display_name,username").eq("id",user.id).maybeSingle(),
+   clearSupabase.from("clear_user_profiles").select("display_name,avatar_url").eq("user_id",user.id).maybeSingle()
+  ]);
+  if(revision!==accountRevision)return;
+  const profile=profileResult.data,clearProfile=clearProfileResult.data;
+  const label=clearProfile?.display_name||profile?.display_name||profile?.username||user.email?.split("@")[0]||"Account";
+  const login=$("#login-link");if(login)login.hidden=true;
+  const accountButton=$("#account-button");if(accountButton){accountButton.hidden=false;accountButton.innerHTML=clearProfile?.avatar_url?'<img src="'+esc(clearProfile.avatar_url)+'" alt="">':esc(label[0].toUpperCase());}
+  const accountLabel=$("#account-label");if(accountLabel)accountLabel.textContent=label;
+  const sideAccount=$("#sidebar-account");if(sideAccount){sideAccount.textContent=label;sideAccount.href="account-settings.html";}
+  const welcomeCopy=$(".welcome-block p");if(welcomeCopy)welcomeCopy.textContent="Welcome back, "+label+". Your music is right where you left it.";
   const {data:rows,error}=await clearSupabase.from("clear_user_playlists").select("id,name,description,cover,songs,is_public,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false});
+  if(revision!==accountRevision)return;
   if(error)console.warn("Could not load Clear playlists",error);
   playlists=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[],is_public:!!row.is_public}));
   render();
  }
- $("#playlist-public-toggle")?.addEventListener("click",()=>{const item=playlists.find(x=>x.id===activeId);if(!item)return;item.is_public=!item.is_public;persist();openPlaylist(activeId);});
- $("#account-button")?.addEventListener("click",()=>$("#account-menu").hidden=!$("#account-menu").hidden);
- $("#logout-button")?.addEventListener("click",async()=>{await clearSupabase.auth.signOut();location.reload();});
- account();if(window.clearSupabase)clearSupabase.auth.onAuthStateChange(()=>account());
+ let accountRevision=0;
+ if(window.clearSupabase){
+  window.clearAppAuthSubscription?.unsubscribe?.();
+  clearSupabase.auth.getSession().then(({data,error})=>{
+   if(error)console.warn("Clear session restore:",error);
+   renderAccount(data?.session||null);
+  }).catch(error=>console.warn("Clear session restore:",error));
+  const {data:{subscription}}=clearSupabase.auth.onAuthStateChange((_event,nextSession)=>{
+   // Supabase auth callbacks must stay synchronous. Defer UI/database work until
+   // after the callback returns; never call getSession() from inside this lock.
+   Promise.resolve().then(()=>renderAccount(nextSession||null));
+  });
+  window.clearAppAuthSubscription=subscription;
+ }
 });
