@@ -1,9 +1,32 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const db=window.clearSupabase,$=s=>document.querySelector(s),form=$("#import-form"),status=$("#import-status");
  if(!db)return;
- const {data:{session}}=await db.auth.getSession();
+ let session=null;
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  session=data?.session||null;
+ }catch(error){
+  console.warn("Clear import session restore:",error);
+  if(status){status.textContent="Your sign-in is still being restored. Please wait a moment and try again.";status.style.color="#e99";}
+  return;
+ }
  if(!session){location.href="auth.html?next="+encodeURIComponent("import.html");return;}
  const uid=session.user.id;let folders=[],releases=[],imports=[],artists=[],activeFolder=null;
+ const login=$("#login-link"),accountButton=$("#account-button"),accountMenu=$("#account-menu"),accountLabel=$("#account-label"),sideAccount=$("#sidebar-account");
+ const profileLabel=session.user.email?.split("@")[0]||"Account";
+ if(login)login.hidden=true;
+ if(accountButton){accountButton.hidden=false;accountButton.textContent=profileLabel.charAt(0).toUpperCase();}
+ if(accountLabel)accountLabel.textContent=profileLabel;
+ if(sideAccount){sideAccount.textContent=profileLabel;sideAccount.href="account-settings.html";}
+ accountButton?.addEventListener("click",()=>{if(accountMenu)accountMenu.hidden=!accountMenu.hidden;});
+ document.addEventListener("click",event=>{if(accountMenu&&!event.target.closest(".account-area"))accountMenu.hidden=true;});
+ $("#logout-button")?.addEventListener("click",async()=>{
+  const button=$("#logout-button");if(button)button.disabled=true;
+  const {error}=await db.auth.signOut();
+  if(error){if(button)button.disabled=false;alert("Could not log out. Please try again.");return;}
+  location.href="auth.html?next="+encodeURIComponent("import.html");
+ });
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const slug=v=>String(v||"artist").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)||"artist";
  const say=(message,error=false)=>{status.textContent=message;status.style.color=error?"#e99":"#aaa";};
