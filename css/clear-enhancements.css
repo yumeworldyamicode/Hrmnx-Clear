@@ -170,3 +170,12 @@ svg{flex-shrink:0}
 .account-settings-view .page-intro h1{font-size:clamp(34px,4.2vw,48px)}
 .account-settings-view .page-intro p{font-size:13px;line-height:1.7}
 @media(max-width:640px){.account-settings-view{padding:25px 16px 50px}.settings-card{padding:18px}.clear-profile-editor{align-items:flex-start;flex-direction:column}.settings-actions{align-items:stretch;flex-direction:column}.settings-actions .modal-submit{width:100%}}
+
+/* Keep the catalogue navigation and library shortcuts independently scrollable. */
+.sidebar{overflow:hidden;min-height:0}
+.primary-nav{min-height:0;max-height:calc(100vh - 285px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#454545 transparent}
+.primary-nav::-webkit-scrollbar,.sidebar-playlists::-webkit-scrollbar{width:5px}
+.primary-nav::-webkit-scrollbar-thumb,.sidebar-playlists::-webkit-scrollbar-thumb{background:#444}
+.sidebar-playlists{min-height:0;max-height:24vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.nav-link[data-clear-import-link] svg{width:18px;height:18px}
+.nav-link[data-clear-import-link]{color:#bbb}
