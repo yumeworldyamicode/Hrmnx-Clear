@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const {error}=await db.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;
   return bucket==="clear-user-audio"?path:publicUrl(bucket,path);
  }
+ const lyricsFile=$("#lyrics-file");lyricsFile?.addEventListener("change",async()=>{const file=lyricsFile.files?.[0];if(!file)return;if(file.size>1024*1024){say("LRC files must be 1 MB or smaller.",true);lyricsFile.value="";return;}$("#import-form textarea[name=lyrics_lrc]").value=await file.text();say("Lyrics loaded from "+file.name+".");});
  function parseLrc(value){return String(value||"").split(/\r?\n/).flatMap(line=>{const m=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];const text=line.replace(/\[[^\]]+\]/g,"").trim();return m.filter(()=>text).map(x=>({time:Number(x[1])*60+Number(x[2])+Number("0."+(x[3]||"0")),text}));});}
  async function load(){
   const [f,r,i,a]=await Promise.all([
@@ -48,6 +49,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const rows=imports.filter(x=>!activeFolder||x.folder_id===activeFolder);
   $("#import-list").innerHTML=rows.map(x=>'<article class="import-row">'+(x.cover_url?'<img src="'+esc(x.cover_url)+'" alt="">':'<img src="images/clear.svg" alt="">')+'<div class="import-row-copy"><strong>'+esc(x.title)+'</strong><span>'+esc((x.artists||[]).join(", "))+' · '+(x.source_type==="youtube"?"YouTube link":"Uploaded audio")+(x.folder_id?" · "+esc(folders.find(f=>f.id===x.folder_id)?.name||"Folder"):"")+'</span></div><button data-play-import="'+x.id+'">Play</button><button data-delete-import="'+x.id+'">Delete</button></article>').join("")||'<div class="catalogue-empty">No imports in this folder yet.</div>';
   $("#import-list").querySelectorAll("[data-play-import]").forEach(b=>b.onclick=()=>playImport(b.dataset.playImport));
+  $("#import-list").querySelectorAll("[data-add-import]").forEach(b=>b.onclick=()=>addToPlaylist(b.dataset.addImport));
   $("#import-list").querySelectorAll("[data-delete-import]").forEach(b=>b.onclick=()=>deleteImport(b.dataset.deleteImport));
  }
  async function playImport(id){
@@ -56,6 +58,18 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const {data,error}=await db.storage.from("clear-user-audio").createSignedUrl(item.audio_path,3600);if(error){alert("Could not open this audio file.");return;}
   const track={id:item.id,title:item.title,artist:(item.artists||[]).join(", "),cover:item.cover_url,audioUrl:data.signedUrl,lyrics:parseLrc(item.lyrics_lrc),releaseLabel:"Import"};
   window.clearPlayer?.play(track);
+ }
+ async function addToPlaylist(id){
+  const item=imports.find(x=>x.id===id);if(!item)return;
+  const {data:lists,error}=await db.from("clear_user_playlists").select("id,name,songs,is_public").eq("user_id",uid).order("updated_at",{ascending:false});
+  if(error){alert("Could not load your playlists. "+error.message);return;}
+  if(!lists?.length){alert("Create a playlist in Your library first.");return;}
+  openDialog("Add to playlist",'<label>Choose playlist<select name="playlist_id" required>'+lists.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.is_public?' · Public':'')+'</option>').join("")+'</select></label>',async f=>{
+   const target=lists.find(p=>p.id===f.get("playlist_id"));if(!target)return;
+   const songs=Array.isArray(target.songs)?target.songs:[];
+   if(!songs.some(x=>x.importId===item.id))songs.push({id:item.id,importId:item.id,title:item.title,artist:(item.artists||[]).join(", "),cover:item.cover_url||null,audioPath:item.audio_path||null,sourceType:item.source_type,youtubeUrl:item.youtube_url||null,lyrics:parseLrc(item.lyrics_lrc),releaseLabel:"Import"});
+   const {error}=await db.from("clear_user_playlists").update({songs,updated_at:new Date().toISOString()}).eq("id",target.id).eq("user_id",uid);if(error)throw error;
+  });
  }
  async function deleteImport(id){if(!confirm("Delete this imported song?"))return;const item=imports.find(x=>x.id===id);const {error}=await db.from("clear_user_imports").delete().eq("id",id).eq("user_id",uid);if(error){alert(error.message);return;}if(item?.audio_path)await db.storage.from("clear-user-audio").remove([item.audio_path]);await load();}
  $("#source-type").onchange=()=>{const yt=$("#source-type").value==="youtube";$("#audio-field").hidden=yt;$("#youtube-field").hidden=!yt;$("#audio-file").required=!yt;$("#youtube-url").required=yt;};
