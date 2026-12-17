@@ -104,3 +104,26 @@ with check (bucket_id = 'clear-user-artwork' and (storage.foldername(name))[1] =
 drop policy if exists "Public reads Clear user artwork" on storage.objects;
 create policy "Public reads Clear user artwork" on storage.objects for select to anon, authenticated
 using (bucket_id = 'clear-user-artwork');
+
+-- Custom artist identities and personal releases can be viewed through public profile URLs.
+alter table public.clear_user_artists add column if not exists is_public boolean not null default true;
+alter table public.clear_user_releases add column if not exists artist_id uuid references public.clear_user_artists(id) on delete set null;
+alter table public.clear_user_releases add column if not exists is_public boolean not null default true;
+
+drop policy if exists "Public can view Clear custom artists" on public.clear_user_artists;
+create policy "Public can view Clear custom artists" on public.clear_user_artists
+  for select to anon, authenticated using (is_public = true);
+drop policy if exists "Public can view Clear custom releases" on public.clear_user_releases;
+create policy "Public can view Clear custom releases" on public.clear_user_releases
+  for select to anon, authenticated using (is_public = true);
+drop policy if exists "Public can view subunits of public Clear artists" on public.clear_user_artist_subunits;
+create policy "Public can view subunits of public Clear artists" on public.clear_user_artist_subunits
+  for select to anon, authenticated using (
+    exists (select 1 from public.clear_user_artists a where a.id = parent_artist_id and a.is_public = true)
+  );
+drop policy if exists "Public can view aliases of public Clear artists" on public.clear_user_artist_aliases;
+create policy "Public can view aliases of public Clear artists" on public.clear_user_artist_aliases
+  for select to anon, authenticated using (
+    exists (select 1 from public.clear_user_artists a where a.id = artist_id and a.is_public = true)
+  );
+grant select on public.clear_user_artists, public.clear_user_releases, public.clear_user_artist_subunits, public.clear_user_artist_aliases to anon, authenticated;
