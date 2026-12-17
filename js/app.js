@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  let playlists=[],session=null;
  let activeId=null,pendingSong=null;
  const musicIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>',playIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg>',clockIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-clock"></use></svg>',plusIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';
- const persist=async()=>{if(!session||!window.clearSupabase)return;const rows=playlists.map(item=>({id:item.id,user_id:session.user.id,name:item.name,description:item.description||"",cover:item.cover||null,songs:item.songs||[],updated_at:new Date().toISOString()}));if(rows.length){const {error}=await clearSupabase.from("clear_user_playlists").upsert(rows,{onConflict:"id"});if(error)console.warn("Could not sync Clear playlists",error);}};
+ const persist=async()=>{if(!session||!window.clearSupabase)return;const rows=playlists.map(item=>({id:item.id,user_id:session.user.id,name:item.name,description:item.description||"",cover:item.cover||null,songs:item.songs||[],is_public:!!item.is_public,updated_at:new Date().toISOString()}));if(rows.length){const {error}=await clearSupabase.from("clear_user_playlists").upsert(rows,{onConflict:"id"});if(error)console.warn("Could not sync Clear playlists",error);}};
  const safeCover=value=>/^blob:/i.test(String(value||""))?null:value;
  const esc=value=>String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function show(name){Object.entries(views).forEach(([key,view])=>view?.classList.toggle("active-view",key===name));window.scrollTo({top:0,behavior:"smooth"});}
@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   try{
    let cover=old?.cover||null;const file=$("#playlist-artwork")?.files?.[0];if(file)cover=await imageData(file);
    if(editing)playlists=playlists.map(item=>item.id===editing?{...item,name,description:$("#playlist-desc").value.trim(),cover}:item);
-   else{const item={id:crypto.randomUUID(),name,description:$("#playlist-desc").value.trim(),cover,songs:[]};if(pendingSong){item.songs.push({...pendingSong});pendingSong=null;}playlists.unshift(item);activeId=item.id;}
+   else{const item={id:crypto.randomUUID(),name,description:$("#playlist-desc").value.trim(),cover,songs:[],is_public:false};if(pendingSong){item.songs.push({...pendingSong});pendingSong=null;}playlists.unshift(item);activeId=item.id;}
    persist();modal.close();render();if(activeId)openPlaylist(activeId);
   }catch(error){alert(error.message||"Unable to save playlist artwork.");}
   finally{submit.disabled=false;}
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  function openPlaylist(id){
   const item=playlists.find(x=>x.id===id);if(!item)return;activeId=id;
-  $("#playlist-title").textContent=item.name;$("#playlist-description").textContent=item.description||"Your own collection.";$("#playlist-meta").textContent=(item.songs||[]).length+" songs";
+  $("#playlist-title").textContent=item.name;$("#playlist-description").textContent=item.description||"Your own collection.";$("#playlist-meta").textContent=(item.songs||[]).length+" songs";const publicToggle=$("#playlist-public-toggle");if(publicToggle){publicToggle.textContent=item.is_public?"Public playlist · searchable":"Make playlist public";publicToggle.setAttribute("aria-pressed",String(!!item.is_public));}
   const cover=$("#playlist-cover");cover.innerHTML=item.cover?'<img src="'+esc(item.cover)+'" alt="Playlist artwork">':musicIcon;
   const rows=(item.songs||[]).map((song,index)=>'<div class="song-row"><span class="song-number">'+(index+1)+'</span><button class="song-play" data-play="'+index+'" aria-label="Play '+esc(song.title)+'">'+playIcon+'</button><div class="song-cover">'+(safeCover(song.cover)?'<img src="'+esc(safeCover(song.cover))+'" alt="">':musicIcon)+'</div><div class="song-title"><strong>'+esc(song.title)+'</strong><span>'+esc(song.artist)+'</span></div><span class="song-album">'+esc(song.releaseLabel||"Demo")+'</span><span></span></div>').join("");
   $("#playlist-view .track-list").innerHTML='<div class="track-list-head"><span>#</span><span>Song</span><span>Artist</span><span>Release</span><span>'+clockIcon+'</span></div>'+(rows||'<div class="track-empty">Add songs to this playlist from the catalogue or an artist page.</div>');
@@ -88,11 +88,12 @@ document.addEventListener("DOMContentLoaded",()=>{
   const {data:clearProfile}=await clearSupabase.from("clear_user_profiles").select("display_name,avatar_url").eq("user_id",user.id).maybeSingle();
   const label=clearProfile?.display_name||profile?.display_name||profile?.username||"Account";
   $("#login-link").hidden=true;$("#account-button").hidden=false;$("#account-button").innerHTML=clearProfile?.avatar_url?'<img src="'+esc(clearProfile.avatar_url)+'" alt="">':esc(label[0].toUpperCase());$("#account-label").textContent=label;$("#sidebar-account").textContent=label;$("#sidebar-account").href="account-settings.html";
-  const {data:rows,error}=await clearSupabase.from("clear_user_playlists").select("id,name,description,cover,songs,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false});
+  const {data:rows,error}=await clearSupabase.from("clear_user_playlists").select("id,name,description,cover,songs,is_public,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false});
   if(error)console.warn("Could not load Clear playlists",error);
-  playlists=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[]}));
+  playlists=(rows||[]).map(row=>({...row,songs:Array.isArray(row.songs)?row.songs:[],is_public:!!row.is_public}));
   render();
  }
+ $("#playlist-public-toggle")?.addEventListener("click",()=>{const item=playlists.find(x=>x.id===activeId);if(!item)return;item.is_public=!item.is_public;persist();openPlaylist(activeId);});
  $("#account-button")?.addEventListener("click",()=>$("#account-menu").hidden=!$("#account-menu").hidden);
  $("#logout-button")?.addEventListener("click",async()=>{await clearSupabase.auth.signOut();location.reload();});
  account();if(window.clearSupabase)clearSupabase.auth.onAuthStateChange(()=>account());
