@@ -1,5 +1,14 @@
 (()=>{
  if(window.clearPersistentNavigation)return;window.clearPersistentNavigation=true;
+ function installImportLink(){
+  const nav=document.querySelector(".primary-nav");
+  if(!nav||nav.querySelector("[data-clear-import-link]"))return;
+  const a=document.createElement("a");a.className="nav-link";a.href="import.html";a.dataset.clearImportLink="";
+  a.innerHTML='<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Import</span>';
+  const library=nav.querySelector('[data-view="library"]');if(library)library.insertAdjacentElement("afterend",a);else nav.append(a);
+ }
+ installImportLink();
+
  const globalScripts=["/js/supabase.js","/js/prodem-format.js","/js/clear-dem-audio.js","/js/player.js","/js/radio-player.js","/js/metal-logo.js","/js/persistent-navigation.js"];
  const loadedGlobals=new Set(globalScripts.filter(src=>Array.from(document.scripts).some(s=>new URL(s.src||location.href).pathname===src)));
  const pageScripts=new Set();
@@ -40,7 +49,7 @@
   const scripts=Array.from(doc.querySelectorAll("script[src]"));
   for(const node of scripts){try{await loadPageScript(node);}catch(error){console.error("Clear page script:",node.src,error);}}
   if(url.hash==="#library"){document.querySelector('[data-view="library"]')?.click();}
-  window.dispatchEvent(new CustomEvent("clear:pagechange",{detail:{url:url.href}}));
+  installImportLink();window.dispatchEvent(new CustomEvent("clear:pagechange",{detail:{url:url.href}}));
   window.scrollTo({top:0,behavior:"auto"});
  }
  window.clearNavigate=(url)=>transition(url,true).catch(error=>{console.error("Clear navigation failed",error);location.assign(url);});
