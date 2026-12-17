@@ -73,6 +73,7 @@ begin
   end loop;
 end $$;
 
+alter table public.clear_user_playlists enable row level security;
 drop policy if exists "Anyone can discover public Clear playlists" on public.clear_user_playlists;
 create policy "Anyone can discover public Clear playlists"
   on public.clear_user_playlists for select to anon, authenticated
