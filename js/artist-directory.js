@@ -9,20 +9,41 @@ document.addEventListener("DOMContentLoaded", async () => {
   const slugify = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const tracks = [];
   const lines = value => Array.isArray(value) ? value : (Array.isArray(value?.rules) ? value.rules : Array.isArray(value?.lines) ? value.lines : Array.isArray(value?.synced_lyrics) ? value.synced_lyrics : []);
+  const safeQuery = async (label, makeQuery, required = false) => {
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const result = await makeQuery();
+        if (result.error) {
+          if (required) throw result.error;
+          console.warn("Clear catalogue query failed:", label, result.error);
+        }
+        return result;
+      } catch (error) {
+        lastError = error;
+        const aborted = error?.name === "AbortError" || /aborted without reason|AbortError/i.test(String(error?.message || error));
+        if (!aborted || attempt === 2) break;
+        await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+    if (required) throw lastError || new Error("Unable to load " + label);
+    console.warn("Clear catalogue query unavailable:", label, lastError);
+    return { data: [], error: lastError };
+  };
   try {
     const [homeRes, verifiedRes, profileRes, songRes, demRes, clearProfileRes, releaseRes, producerProfilesRes, homeCreditsRes, ocoReleaseRes] = await Promise.all([
-      clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,artist_profile_type,artist_origin,is_active:in_home_is_active").order("name"),
-      clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name"),
-      clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio"),
-      clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false}),
-      clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path,contributions").eq("is_public",true).eq("visibility","public"),
-      clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio"),
-      clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,artist_id"),
-      clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer"),
-      clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note"),
-      clearSupabase.from("oco_releases").select("id,cover_path,release_type").eq("status","distributed")
+      safeQuery("artists", () => clearSupabase.from("artists").select("id,artist_name:name,slug,description,avatar_url,artist_type:in_home_artist_type,artist_profile_type,artist_origin,is_active:in_home_is_active").order("name"), true),
+      safeQuery("verified artists", () => clearSupabase.from("in_music_verified_artists").select("user_id,artist_name,verified").eq("verified",true).order("artist_name")),
+      safeQuery("public profiles", () => clearSupabase.from("in_music_public_profiles").select("user_id,display_name,username,avatar_url,bio")),
+      safeQuery("home songs", () => clearSupabase.from("in_music_home_songs").select("id,title,artist_id,release_id,dem_slug,synced_lyrics,created_at,oco_track_id,oco_release_id").order("created_at",{ascending:false})),
+      safeQuery("public demos", () => clearSupabase.from("indesign_dems").select("slug,title,artist,is_public,visibility,package_path,cover_path,contributions").eq("is_public",true).eq("visibility","public")),
+      safeQuery("custom artist profiles", () => clearSupabase.from("clear_artist_profiles").select("artist_slug,artist_name,profile_type,avatar_url,banner_url,bio")),
+      safeQuery("home releases", () => clearSupabase.from("in_music_home_releases").select("id,title,cover_url,release_type,artist_id")),
+      safeQuery("producer profiles", () => clearSupabase.from("profiles").select("username,display_name,avatar_url,bio,profile_type").eq("profile_type","producer")),
+      safeQuery("artist credits", () => clearSupabase.from("in_music_home_artist_credits").select("dem_slug,artist_id,credit_role,credit_note")),
+      safeQuery("distributed OCO releases", () => clearSupabase.from("oco_releases").select("id,cover_path,release_type").eq("status","distributed"))
     ]);
-    if(homeRes.error)throw homeRes.error;[verifiedRes,profileRes,songRes,demRes,clearProfileRes,releaseRes,producerProfilesRes,homeCreditsRes,ocoReleaseRes].forEach(r=>{if(r.error)console.warn("Optional catalogue data unavailable",r.error);});
+    if(homeRes.error)throw homeRes.error;
     const customProfiles = new Map((clearProfileRes.data || []).map(p => [p.artist_slug,p]));
     const artists = new Map();
     (homeRes.data || []).forEach(a => {
@@ -73,7 +94,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     window.clearArtists = list; window.clearTracks = songsBox ? tracks : []; window.clearQueue = window.clearTracks; window.clearPlayer?.setQueue(window.clearQueue);
   } catch (error) {
-    console.error(error);
+    console.error("Clear music catalogue failed to load:", error?.message || error, error);
     [home,directory,songsBox].filter(Boolean).forEach(el => el.innerHTML = '<div class="catalogue-empty">Music information could not be loaded. Please try again later.</div>');
   }
 });
