@@ -50,7 +50,6 @@ document.addEventListener("DOMContentLoaded",async()=>{
   $("#import-list").innerHTML=rows.map(x=>'<article class="import-row">'+(x.cover_url?'<img src="'+esc(x.cover_url)+'" alt="">':'<img src="images/clear.svg" alt="">')+'<div class="import-row-copy"><strong>'+esc(x.title)+'</strong><span>'+esc((x.artists||[]).join(", "))+' · '+(x.source_type==="youtube"?"YouTube link":"Uploaded audio")+(x.folder_id?" · "+esc(folders.find(f=>f.id===x.folder_id)?.name||"Folder"):"")+'</span></div><button data-play-import="'+x.id+'">Play</button><button data-add-import="'+x.id+'">Add to playlist</button><button data-delete-import="'+x.id+'">Delete</button></article>').join("")||'<div class="catalogue-empty">No imports in this folder yet.</div>';
   $("#import-list").querySelectorAll("[data-play-import]").forEach(b=>b.onclick=()=>playImport(b.dataset.playImport));
   $("#import-list").querySelectorAll("[data-add-import]").forEach(b=>b.onclick=()=>addToPlaylist(b.dataset.addImport));
-  $("#import-list").querySelectorAll("[data-add-import]").forEach(b=>b.onclick=()=>addToPlaylist(b.dataset.addImport));
   $("#import-list").querySelectorAll("[data-delete-import]").forEach(b=>b.onclick=()=>deleteImport(b.dataset.deleteImport));
  }
  async function playImport(id){
