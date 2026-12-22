@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    const {error}=await db.from("clear_user_playlists").update({songs,updated_at:new Date().toISOString()}).eq("id",target.id).eq("user_id",uid);if(error)throw error;
   });
  }
- async function deleteImport(id){if(!confirm("Delete this imported song?"))return;const item=imports.find(x=>x.id===id);const {error}=await db.from("clear_user_imports").delete().eq("id",id).eq("user_id",uid);if(error){alert(error.message);return;}if(item?.audio_path)await db.storage.from("clear-user-audio").remove([item.audio_path]);await load();}
+ async function deleteImport(id){if(!confirm("Delete this imported song from your library? Any playlist copies will remain available."))return;const item=imports.find(x=>x.id===id);const {error}=await db.from("clear_user_imports").delete().eq("id",id).eq("user_id",uid);if(error){alert(error.message);return;}if(item?.audio_path){const {data:lists, error:listsError}=await db.from("clear_user_playlists").select("songs").eq("user_id",uid);if(listsError){alert("The import was removed, but its audio file was kept because playlist references could not be checked.");await load();return;}const stillUsed=(lists||[]).some(list=>(Array.isArray(list.songs)?list.songs:[]).some(song=>(song.audioPath||song.audio_path)===item.audio_path));if(!stillUsed)await db.storage.from("clear-user-audio").remove([item.audio_path]);}await load();}
  $("#source-type").onchange=()=>{const yt=$("#source-type").value==="youtube";$("#audio-field").hidden=yt;$("#youtube-field").hidden=!yt;$("#audio-file").required=!yt;$("#youtube-url").required=yt;};
  $("#release-select").onchange=()=>{$("#release-cover-choice").hidden=!$("#release-select").value;};
  form.onsubmit=async e=>{
