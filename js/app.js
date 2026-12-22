@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded",()=>{
  const $=s=>document.querySelector(s),views={home:$("#home-view"),library:$("#library-view"),playlist:$("#playlist-view")};
- let playlists=[],session=null,embedAccent="#d9a7e8";
+ let playlists=[],session=null;
  let activeId=null,pendingSong=null;
  const musicIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-music"></use></svg>',playIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-play"></use></svg>',clockIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-clock"></use></svg>',plusIcon='<svg aria-hidden="true"><use href="images/icons.svg#i-plus"></use></svg>';
  const persist=async()=>{if(!session||!window.clearSupabase)return;const rows=playlists.map(item=>({id:item.id,user_id:session.user.id,name:item.name,description:item.description||"",cover:item.cover||null,songs:item.songs||[],is_public:!!item.is_public,updated_at:new Date().toISOString()}));if(rows.length){const {error}=await clearSupabase.from("clear_user_playlists").upsert(rows,{onConflict:"id"});if(error)console.warn("Could not sync Clear playlists",error);}};
@@ -61,17 +61,27 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  $("#copy-playlist-share")?.addEventListener("click",async()=>{const value=$("#playlist-share-url")?.value;if(!value||value.startsWith("Make "))return;try{await navigator.clipboard.writeText(value);$("#copy-playlist-share").textContent="Copied";}catch(_){$("#playlist-share-url")?.select();document.execCommand("copy");}});
  $("#copy-playlist-embed")?.addEventListener("click",async()=>{const value=$("#playlist-embed-code")?.value;if(!value||value.startsWith("Make "))return;try{await navigator.clipboard.writeText(value);$("#copy-playlist-embed").textContent="Copied";}catch(_){$("#playlist-embed-code")?.select();document.execCommand("copy");}});
- $("#playlist-embed-accent")?.addEventListener("input",()=>{embedAccent=$("#playlist-embed-accent").value;const item=playlists.find(x=>x.id===activeId),area=$("#playlist-embed-code");if(!item?.is_public||!area)return;const url=new URL("public-playlist.html",location.href);url.searchParams.set("id",item.id);url.searchParams.set("embed","1");url.searchParams.set("accent",embedAccent);area.value='<iframe src="'+url.href+'" title="Clear playlist: '+item.name.replace(/["<>]/g,"")+'" loading="lazy" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:16px;"></iframe>';});
+ function buildPlaylistEmbed(item){
+  const url=new URL("public-playlist.html",location.href);url.searchParams.set("id",item.id);url.searchParams.set("embed","1");
+  const transparent=$("#playlist-embed-transparent")?.checked;
+  url.searchParams.set("bg",transparent?"transparent":($("#playlist-embed-bg")?.value||"#101010"));
+  url.searchParams.set("text",$("#playlist-embed-text")?.value||"#eeeeee");
+  url.searchParams.set("font",$("#playlist-embed-font")?.value||"DM Sans");
+  return '<iframe src="'+url.href+'" title="Clear playlist: '+item.name.replace(/["<>]/g,"")+'" loading="lazy" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:16px;"></iframe>';
+ }
+ ["#playlist-embed-bg","#playlist-embed-transparent","#playlist-embed-text","#playlist-embed-font"].forEach(selector=>$(selector)?.addEventListener("input",()=>{const item=playlists.find(x=>x.id===activeId),area=$("#playlist-embed-code");if(item?.is_public&&area)area.value=buildPlaylistEmbed(item);}));
+
  function openPlaylist(id){
   const item=playlists.find(x=>x.id===id);if(!item)return;activeId=id;
   $("#playlist-title").textContent=item.name;$("#playlist-description").textContent=item.description||"Your own collection.";$("#playlist-meta").textContent=(item.songs||[]).length+" songs";const publicToggle=$("#playlist-public-toggle");if(publicToggle){publicToggle.textContent=item.is_public?"Public playlist · searchable":"Make playlist public";publicToggle.setAttribute("aria-pressed",String(!!item.is_public));}
   const shareTools=$("#playlist-share-tools");
   if(shareTools){
    const shareUrl=new URL("public-playlist.html",location.href);shareUrl.searchParams.set("id",item.id);
-   const embedUrl=new URL("public-playlist.html",location.href);embedUrl.searchParams.set("id",item.id);embedUrl.searchParams.set("embed","1");embedUrl.searchParams.set("accent",embedAccent);
-   const urlInput=$("#playlist-share-url"),embedInput=$("#playlist-embed-code"),accentInput=$("#playlist-embed-accent");if(accentInput)accentInput.value=embedAccent;
+   const urlInput=$("#playlist-share-url"),embedInput=$("#playlist-embed-code");
+   const bgInput=$("#playlist-embed-bg"),transparentInput=$("#playlist-embed-transparent"),textInput=$("#playlist-embed-text"),fontInput=$("#playlist-embed-font");
+   if(bgInput)bgInput.value="#101010";if(transparentInput)transparentInput.checked=false;if(textInput)textInput.value="#eeeeee";if(fontInput)fontInput.value="DM Sans";
    if(urlInput)urlInput.value=item.is_public?shareUrl.href:"Make this playlist public to share it.";
-   if(embedInput)embedInput.value=item.is_public?'<iframe src="'+embedUrl.href+'" title="Clear playlist: '+item.name.replace(/["<>]/g,"")+'" loading="lazy" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:16px;"></iframe>':"Make this playlist public to embed it.";
+   if(embedInput)embedInput.value=item.is_public?buildPlaylistEmbed(item):"Make this playlist public to embed it."
    shareTools.hidden=!item.is_public;
   }
   const cover=$("#playlist-cover");cover.innerHTML=item.cover?'<img src="'+esc(item.cover)+'" alt="Playlist artwork">':musicIcon;
