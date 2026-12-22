@@ -11,6 +11,14 @@ document.addEventListener("DOMContentLoaded",()=>{
  $("#new-playlist-button")?.addEventListener("click",()=>openModal());
  $("#new-playlist-shortcut")?.addEventListener("click",()=>openModal());
  $("#edit-playlist-button")?.addEventListener("click",()=>{const item=playlists.find(x=>x.id===activeId);if(item)openModal(item);});
+ $("#playlist-public-toggle")?.addEventListener("click",async()=>{
+  const item=playlists.find(x=>x.id===activeId),button=$("#playlist-public-toggle");if(!item||!session||!button||button.disabled)return;
+  const next=!item.is_public;button.disabled=true;button.textContent=next?"Making public…":"Making private…";
+  const {data,error}=await clearSupabase.from("clear_user_playlists").update({is_public:next,updated_at:new Date().toISOString()}).eq("id",item.id).eq("user_id",session.user.id).select("id,is_public").single();
+  button.disabled=false;
+  if(error){button.textContent=item.is_public?"Public playlist · searchable":"Make playlist public";alert("Could not change playlist visibility: "+error.message);return;}
+  item.is_public=!!data.is_public;openPlaylist(item.id);
+ });
  const modal=$("#playlist-modal"),form=$("#playlist-form");
  if(modal&&form){
   const desc=$("#playlist-desc");
@@ -51,9 +59,20 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(grid)grid.innerHTML=playlists.map(item=>'<button class="playlist-tile" data-pid="'+esc(item.id)+'"><span class="tile-cover">'+(item.cover?'<img src="'+esc(item.cover)+'" alt="">':musicIcon)+'</span><strong>'+esc(item.name)+'</strong><small>Playlist · '+(item.songs||[]).length+' songs</small></button>').join("")||'<div class="catalogue-empty">Your collection starts here.</div>';
   document.querySelectorAll("[data-pid]").forEach(button=>button.addEventListener("click",()=>openPlaylist(button.dataset.pid)));
  }
+ $("#copy-playlist-share")?.addEventListener("click",async()=>{const value=$("#playlist-share-url")?.value;if(!value||value.startsWith("Make "))return;try{await navigator.clipboard.writeText(value);$("#copy-playlist-share").textContent="Copied";}catch(_){$("#playlist-share-url")?.select();document.execCommand("copy");}});
+ $("#copy-playlist-embed")?.addEventListener("click",async()=>{const value=$("#playlist-embed-code")?.value;if(!value||value.startsWith("Make "))return;try{await navigator.clipboard.writeText(value);$("#copy-playlist-embed").textContent="Copied";}catch(_){$("#playlist-embed-code")?.select();document.execCommand("copy");}});
  function openPlaylist(id){
   const item=playlists.find(x=>x.id===id);if(!item)return;activeId=id;
   $("#playlist-title").textContent=item.name;$("#playlist-description").textContent=item.description||"Your own collection.";$("#playlist-meta").textContent=(item.songs||[]).length+" songs";const publicToggle=$("#playlist-public-toggle");if(publicToggle){publicToggle.textContent=item.is_public?"Public playlist · searchable":"Make playlist public";publicToggle.setAttribute("aria-pressed",String(!!item.is_public));}
+  const shareTools=$("#playlist-share-tools");
+  if(shareTools){
+   const shareUrl=new URL("public-playlist.html",location.href);shareUrl.searchParams.set("id",item.id);
+   const embedUrl=new URL("public-playlist.html",location.href);embedUrl.searchParams.set("id",item.id);embedUrl.searchParams.set("embed","1");
+   const urlInput=$("#playlist-share-url"),embedInput=$("#playlist-embed-code");
+   if(urlInput)urlInput.value=item.is_public?shareUrl.href:"Make this playlist public to share it.";
+   if(embedInput)embedInput.value=item.is_public?'<iframe src="'+embedUrl.href+'" title="Clear playlist: '+item.name.replace(/["<>]/g,"")+'" loading="lazy" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:16px;"></iframe>':"Make this playlist public to embed it.";
+   shareTools.hidden=!item.is_public;
+  }
   const cover=$("#playlist-cover");cover.innerHTML=item.cover?'<img src="'+esc(item.cover)+'" alt="Playlist artwork">':musicIcon;
   const rows=(item.songs||[]).map((song,index)=>'<div class="song-row"><span class="song-number">'+(index+1)+'</span><button class="song-play" data-play="'+index+'" aria-label="Play '+esc(song.title)+'">'+playIcon+'</button><div class="song-cover">'+(safeCover(song.cover)?'<img src="'+esc(safeCover(song.cover))+'" alt="">':musicIcon)+'</div><div class="song-title"><strong>'+esc(song.title)+'</strong><span>'+esc(song.artist)+'</span></div><span class="song-album">'+esc(song.releaseLabel||"Demo")+'</span><span></span></div>').join("");
   $("#playlist-view .track-list").innerHTML='<div class="track-list-head"><span>#</span><span>Song</span><span>Artist</span><span>Release</span><span>'+clockIcon+'</span></div>'+(rows||'<div class="track-empty">Add songs to this playlist from the catalogue or an artist page.</div>');
