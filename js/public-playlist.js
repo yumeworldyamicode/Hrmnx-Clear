@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const db=window.clearSupabase,box=document.querySelector("#public-playlist-content"),params=new URLSearchParams(location.search),id=params.get("id"),embed=params.get("embed")==="1";
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  if(embed)document.body.classList.add("playlist-embed-mode");
+ const accent=params.get("accent");if(/^#[0-9a-f]{6}$/i.test(accent||""))document.documentElement.style.setProperty("--playlist-accent",accent);
  if(!db||!box||!id){if(box)box.textContent="Playlist not found.";return;}
  let songs=[],active=-1,rows;
  const audio=el("audio","public-playlist-audio");audio.preload="none";audio.controls=true;
