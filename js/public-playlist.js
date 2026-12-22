@@ -32,6 +32,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   rows=el("div","song-list");
   songs.forEach((song,index)=>{const row=el("div","song-row"),button=el("button","public-play-song","▶"),art=el("div","song-cover"),copy=el("div","song-title");button.type="button";button.setAttribute("aria-label","Play "+(song.title||"song"));button.dataset.song=String(index);button.addEventListener("click",()=>play(index));if(song.cover){const img=el("img");img.src=song.cover;img.alt="";art.append(img);}copy.append(el("strong","",song.title||"Untitled"),el("span","",song.artist||""));row.append(el("span","song-number",String(index+1)),button,art,copy,el("span","song-album",song.releaseLabel||""));rows.append(row);});
   if(!songs.length)rows.append(el("div","catalogue-empty","This playlist has no songs yet."));
+  list.append(rows);
   player.hidden=!songs.length;box.replaceChildren(hero,player,list);
  }catch(error){console.error(error);box.textContent="Unable to load this playlist.";}
 });
