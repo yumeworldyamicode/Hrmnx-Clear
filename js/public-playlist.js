@@ -2,7 +2,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const db=window.clearSupabase,box=document.querySelector("#public-playlist-content"),params=new URLSearchParams(location.search),id=params.get("id"),embed=params.get("embed")==="1";
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  if(embed)document.body.classList.add("playlist-embed-mode");
- const accent=params.get("accent");if(/^#[0-9a-f]{6}$/i.test(accent||""))document.documentElement.style.setProperty("--playlist-accent",accent);
+ const bg=params.get("bg"),textColor=params.get("text"),font=params.get("font");
+ if(bg==="transparent"||/^#[0-9a-f]{6}$/i.test(bg||""))document.documentElement.style.setProperty("--embed-bg",bg);
+ if(/^#[0-9a-f]{6}$/i.test(textColor||""))document.documentElement.style.setProperty("--embed-text",textColor);
+ const fonts={"DM Sans":'"DM Sans",Arial,sans-serif',"Manrope":'"Manrope",Arial,sans-serif',"Arial":"Arial,sans-serif","Georgia":"Georgia,serif","monospace":"ui-monospace,Consolas,monospace"};
+ if(fonts[font])document.documentElement.style.setProperty("--embed-font",fonts[font]);
  if(!db||!box||!id){if(box)box.textContent="Playlist not found.";return;}
  let songs=[],active=-1,rows;
  const audio=el("audio","public-playlist-audio");audio.preload="none";audio.controls=true;
